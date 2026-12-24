@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Planet Nine Detective</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b0e1e;
+      --bg-panel: rgba(15, 21, 46, 0.90);
+      --bg-card: rgba(19, 26, 56, 0.96);
+      --border-cyan: rgba(56, 242, 255, 0.34);
+      --cyan: #38f2ff;
+      --amber: #fbbf24;
+      --violet: #c084fc;
+      --green: #7bf1a8;
+      --text-main: #f1f5f9;
+      --text-dim: #a5b4cf;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Main responsive workspace layout */
+    #app-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #main-workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+
+    #radar-stage {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #radar-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Top HUD Bar */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    #top-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: max(10px, env(safe-area-inset-top)) 16px 10px max(16px, env(safe-area-inset-left));
+      background: linear-gradient(180deg, rgba(11, 14, 30, 0.94) 0%, rgba(11, 14, 30, 0.72) 100%);
+      border-bottom: 1px solid var(--border-cyan);
+      backdrop-filter: blur(6px);
+    }
+
+    .top-left-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    #hud-phase-badge {
+      background: rgba(56, 242, 255, 0.14);
+      border: 1px solid var(--border-cyan);
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    #hud-goal-text {
+      font-size: 14px;
+      color: var(--text-main);
+      white-space: normal;
+      line-height: 1.25;
+    }
+
+    .top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .score-chip {
+      background: rgba(19, 26, 56, 0.9);
+      border: 1px solid rgba(123, 241, 168, 0.35);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .score-chip strong {
+      color: var(--green);
+      font-size: 15px;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(19, 26, 56, 0.9);
+      color: var(--text-main);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: rgba(56, 242, 255, 0.18);
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    /* Right / Bottom Detective Toolkit */
+    #hud-body-row {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      padding: 12px 14px;
+      min-height: 0;
+      pointer-events: none;
+      position: relative;
+    }
+
+    #toolkit-panel {
+      pointer-events: auto;
+      width: 288px;
+      max-height: calc(100dvh - 88px);
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tool-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid rgba(56, 242, 255, 0.22);
+      background: rgba(11, 14, 30, 0.65);
+      border-radius: 12px 12px 0 0;
+    }
+
+    .tool-tab {
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 6px 4px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .tool-tab.active {
+      color: var(--cyan);
+      background: rgba(56, 242, 255, 0.12);
+      border-bottom-color: var(--cyan);
+    }
+
+    .tool-tab.locked {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    #toolkit-body {
+      padding: 12px 14px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .panel-hint {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-dim);
+      margin: 0 0 10px 0;
+    }
+
+    .panel-hint strong {
+      color: var(--text-main);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-pill {
+      background: rgba(11, 14, 30, 0.72);
+      border: 1px solid rgba(148, 175, 224, 0.22);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-num {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .legend-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-dim);
+      padding-top: 4px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .dot-cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .dot-amber { background: var(--amber); }
+    .dot-violet { background: var(--violet); }
+
+    .meter-box {
+      margin-bottom: 10px;
+    }
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .txt-green { color: var(--green); }
+    .txt-cyan { color: var(--cyan); }
+
+    .meter-track {
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(11, 14, 30, 0.85);
+      border: 1px solid rgba(56, 242, 255, 0.28);
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #38f2ff);
+      transition: width 0.12s ease;
+    }
+    .meter-fill.fill-green {
+      background: linear-gradient(90deg, #34d399, #7bf1a8);
+    }
+
+    .slider-group {
+      margin-bottom: 9px;
+    }
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-dim);
+      margin-bottom: 3px;
+    }
+    .slider-group strong {
+      color: var(--text-main);
+    }
+    .slider-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .telemetry-log {
+      background: rgba(11, 14, 30, 0.78);
+      border-left: 3px solid var(--cyan);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #dbeafe;
+      margin-bottom: 10px;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .mini-btn {
+      flex: 1;
+      min-height: 36px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(19, 26, 56, 0.85);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn:hover {
+      background: rgba(56, 242, 255, 0.18);
+    }
+
+    .primary-btn, .secondary-btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #0ea5e9 0%, #22d3ee 100%);
+      color: #061021;
+      border: 1px solid #67e8f9;
+      box-shadow: 0 4px 18px rgba(56, 242, 255, 0.3);
+    }
+    .primary-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(56, 242, 255, 0.45);
+    }
+
+    .secondary-btn {
+      background: rgba(19, 26, 56, 0.92);
+      color: var(--text-main);
+      border: 1px solid var(--border-cyan);
+    }
+    .secondary-btn:hover {
+      background: rgba(56, 242, 255, 0.14);
+    }
+
+    .full-btn {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .pulse-glow {
+      animation: pulseBtn 1.5s infinite;
+    }
+    @keyframes pulseBtn {
+      0%, 100% { box-shadow: 0 0 12px rgba(123, 241, 168, 0.45); }
+      50% { box-shadow: 0 0 24px rgba(123, 241, 168, 0.9); }
+    }
+
+    /* Toast feedback banner */
+    .hud-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      max-width: min(560px, calc(100vw - 32px));
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      background: rgba(11, 14, 30, 0.94);
+      border: 1px solid var(--cyan);
+      color: var(--text-main);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      z-index: 25;
+      pointer-events: none;
+      text-align: center;
+    }
+    .hud-toast.tone-amber { border-color: var(--amber); color: #fef3c7; }
+    .hud-toast.tone-violet { border-color: var(--violet); color: #f3e8ff; }
+    .hud-toast.tone-green { border-color: var(--green); color: #dcfce7; }
+
+    /* Title Screen Overlay over Live Radar */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(11, 14, 30, 0.48) 0%, rgba(7, 10, 24, 0.84) 100%);
+    }
+
+    .title-card {
+      max-width: 520px;
+      width: 100%;
+      background: rgba(15, 21, 46, 0.92);
+      border: 1px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 24px 26px;
+      text-align: center;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.68), 0 0 36px rgba(56, 242, 255, 0.14);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-emblem {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      margin: 0 auto 8px;
+      display: block;
+      filter: drop-shadow(0 0 18px rgba(56, 242, 255, 0.4));
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 8px 0;
+      font-size: clamp(28px, 5vw, 40px);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+
+    .title-subtitle {
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--text-dim);
+      margin: 0 0 18px 0;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #title-best-badge {
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* Educational Concept & Glossary & Victory Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(7, 10, 24, 0.76);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      max-height: calc(100dvh - 36px);
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    #modal-icon {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    #modal-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+    }
+
+    #modal-title {
+      margin: 0;
+      font-size: 20px;
+      color: #ffffff;
+    }
+
+    .modal-body-p {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      margin: 0 0 10px 0;
+    }
+
+    .modal-link-box {
+      background: rgba(11, 14, 30, 0.7);
+      border-left: 3px solid var(--cyan);
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .modal-try-box {
+      background: rgba(123, 241, 168, 0.10);
+      border: 1px solid rgba(123, 241, 168, 0.38);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      color: #dcfce7;
+      margin-bottom: 14px;
+    }
+
+    .glossary-card {
+      background: rgba(11, 14, 30, 0.65);
+      border: 1px solid rgba(56, 242, 255, 0.2);
+      border-radius: 9px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+    .glossary-term {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    .glossary-desc, .glossary-real {
+      margin: 0 0 5px 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .glossary-real {
+      color: var(--text-dim);
+      margin-bottom: 0;
+    }
+
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    /* Responsive adjustments for portrait & narrow phone viewports */
+    @media (max-width: 859px) {
+      #top-bar {
+        padding: max(8px, env(safe-area-inset-top)) 10px 8px max(10px, env(safe-area-inset-left));
+        gap: 6px;
+      }
+      #hud-goal-text {
+        display: none;
+      }
+      #hud-body-row {
+        align-items: flex-end;
+        justify-content: center;
+        padding: 8px;
+      }
+      #toolkit-panel {
+        width: 100%;
+        max-width: 520px;
+        max-height: 36dvh;
+      }
+      .hud-toast {
+        bottom: auto;
+        top: 60px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      #hud-phase-badge {
+        font-size: 10.5px;
+        padding: 4px 6px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 112px;
+      }
+      .score-chip {
+        padding: 4px 7px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .score-chip strong {
+        font-size: 13px;
+      }
+      .icon-btn {
+        min-width: 36px;
+        min-height: 36px;
+        padding: 4px 7px;
+        font-size: 11.5px;
+      }
+    }
+
+    @media (max-height: 500px) and (min-width: 520px) {
+      #top-bar {
+        padding: 6px 12px;
+      }
+      #hud-body-row {
+        align-items: flex-start;
+        justify-content: flex-end;
+        padding: 8px 12px;
+      }
+      #toolkit-panel {
+        width: 248px;
+        max-height: calc(100dvh - 64px);
+      }
+      #toolkit-body {
+        padding: 8px 10px;
+      }
+      .modal-card {
+        padding: 12px 16px;
+        max-width: 560px;
+      }
+      .modal-header {
+        margin-bottom: 6px;
+      }
+      #modal-icon {
+        width: 44px;
+        height: 44px;
+      }
+      #modal-title {
+        font-size: 17px;
+      }
+      .modal-body-p, .modal-link-box, .modal-try-box {
+        font-size: 12.5px;
+        margin-bottom: 6px;
+        padding: 6px 10px;
+      }
+      .modal-body-p {
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="main-workspace">
+      <div id="radar-stage">
+        <canvas id="radar-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-root" class="hidden">
+    <header id="top-bar">
+      <div class="top-left-group">
+        <span id="hud-phase-badge">PHASE 1 · RADAR SCAN</span>
+        <span id="hud-goal-text">Map 4 ETNO orbits &amp; filter 2 noise blips</span>
+      </div>
+      <div class="top-right-group">
+        <div class="score-chip">
+          <span>SCORE</span>
+          <strong id="hud-score-val">0</strong>
+        </div>
+        <button class="icon-btn" id="btn-glossary" title="Astronomy Glossary">? Glossary</button>
+        <button class="icon-btn" id="btn-mute" aria-label="Mute Audio">Audio</button>
+        <button class="icon-btn" id="btn-menu" title="Main Menu">Menu</button>
+      </div>
+    </header>
+
+    <div id="hud-body-row">
+      <aside id="toolkit-panel" aria-label="Detective Toolkit">
+        <div class="tool-tabs">
+          <button class="tool-tab active" id="tab-scan">1. Radar</button>
+          <button class="tool-tab" id="tab-gravity">2. Gravity</button>
+          <button class="tool-tab" id="tab-bias">3. Bias</button>
+          <button class="tool-tab" id="tab-rubin">4. Rubin</button>
+        </div>
+        <div id="toolkit-body"></div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="hud-toast" class="hud-toast hidden"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <img class="title-emblem" src="assets/planet_nine.png" alt="Planet Nine">
+      <div class="title-kicker">Outer-System Orbital Investigation</div>
+      <h1>PLANET NINE DETECTIVE</h1>
+      <p class="title-subtitle">
+        Distant icy worlds past Neptune share mysteriously aligned elliptical orbits.
+        Test the <strong>Planet Nine Gravity Well</strong>, audit <strong>Telescope Sky Bias</strong>,
+        and plan a <strong>Vera Rubin Observatory</strong> search sweep!
+      </p>
+      <div class="title-actions">
+        <button class="primary-btn" id="btn-start-guided">Start Guided Investigation</button>
+        <button class="secondary-btn" id="btn-start-sandbox">Sandbox Training Grid</button>
+      </div>
+      <div id="title-best-badge">Ready for Outer-System Investigation</div>
+    </div>
+  </div>
+
+  <!-- Auto-Triggered Educational Concept Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img id="modal-icon" src="assets/planet_nine.png" alt="Concept Icon">
+        <div>
+          <span id="modal-badge">MISSION BRIEFING</span>
+          <h2 id="modal-title">Astronomical Unit (AU)</h2>
+        </div>
+      </div>
+      <p id="modal-summary" class="modal-body-p"></p>
+      <div id="modal-link" class="modal-link-box"></div>
+      <div id="modal-try-box" class="modal-try-box">
+        <strong>Your Mission:</strong> <span id="modal-try-text"></span>
+      </div>
+      <button class="primary-btn full-btn" id="btn-modal-ok">Got It — Let's Investigate!</button>
+    </div>
+  </div>
+
+  <!-- Astronomy Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img src="assets/rubin_observatory.png" alt="Observatory" style="width:52px;height:52px;object-fit:contain;">
+        <div>
+          <span style="font-size:11px;font-weight:700;color:#38f2ff;letter-spacing:0.08em;">K-12 FIELD GUIDE</span>
+          <h2 style="margin:0;font-size:20px;">Astronomy Glossary</h2>
+        </div>
+      </div>
+      <div id="glossary-list"></div>
+      <button class="primary-btn full-btn" id="btn-close-glossary">Back to Radar</button>
+    </div>
+  </div>
+
+  <!-- Victory / Case Solved Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align:center;">
+      <img src="assets/planet_nine.png" alt="Planet Nine Confirmed" style="width:104px;height:104px;object-fit:contain;margin:0 auto 6px;display:block;">
+      <span style="font-size:12px;font-weight:700;color:#7bf1a8;letter-spacing:0.12em;">INVESTIGATION COMPLETE</span>
+      <h2 style="margin:4px 0 8px;font-size:26px;">PLANET NINE DETECTED!</h2>
+      <p class="modal-body-p">
+        By combining orbital radar plotting, gravity-well shepherding math, and a rigorous sky-bias audit,
+        your Vera Rubin Observatory sweep pinpointed the unseen outer giant!
+      </p>
+      <div class="victory-stats">
+        <div class="stat-pill"><span class="stat-lbl">Rank</span><span class="stat-num" id="victory-rank" style="font-size:13px;">Lead Hunter</span></div>
+        <div class="stat-pill"><span class="stat-lbl">Score</span><span class="stat-num" id="victory-score">0</span></div>
+        <div class="stat-pill"><span class="stat-lbl">Sweep Time</span><span class="stat-num" id="victory-scans">2 Nights</span></div>
+      </div>
+      <div class="title-actions">
+        <button class="primary-btn" id="btn-victory-replay">Play Guided Case Again</button>
+        <button class="secondary-btn" id="btn-victory-sandbox">Explore Sandbox Training Grid</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

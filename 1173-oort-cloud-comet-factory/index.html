@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Oort Cloud Comet Factory</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-obsidian: #040714;
+      --panel-bg: rgba(8, 14, 34, 0.84);
+      --panel-border: rgba(112, 186, 255, 0.28);
+      --panel-glow: rgba(74, 168, 255, 0.16);
+      --accent-cyan: #5ce1ff;
+      --accent-gold: #ffd479;
+      --accent-violet: #b692ff;
+      --accent-flare: #ff7e47;
+      --accent-ok: #5ef2b6;
+      --text-main: #eef5ff;
+      --text-dim: #9ab3d4;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-right: max(12px, env(safe-area-inset-right));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(12px, env(safe-area-inset-left));
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #sim-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      transition: opacity 0.35s ease;
+    }
+
+    body.on-title #ui-root,
+    body.modal-open #ui-root {
+      display: none;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 45%, rgba(8, 16, 44, 0.42) 0%, rgba(4, 7, 20, 0.82) 78%);
+      backdrop-filter: blur(3px);
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 32px 28px 28px;
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(11, 20, 48, 0.92), rgba(5, 10, 26, 0.94));
+      border: 1px solid rgba(108, 198, 255, 0.4);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 42px rgba(72, 178, 255, 0.18);
+      text-align: center;
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: linear-gradient(180deg, #ffffff 0%, #bce6ff 55%, #79c9ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 24px rgba(92, 225, 255, 0.28);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 20px;
+      max-width: 460px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-dim);
+    }
+
+    .title-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .highlight-pill {
+      padding: 10px 8px;
+      border-radius: 10px;
+      background: rgba(92, 225, 255, 0.08);
+      border: 1px solid rgba(92, 225, 255, 0.2);
+      font-size: 12px;
+      line-height: 1.3;
+      color: #d6ecff;
+    }
+
+    .highlight-pill strong {
+      display: block;
+      color: var(--accent-gold);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(130, 232, 255, 0.8);
+      background: linear-gradient(135deg, #1b6fe8 0%, #24a8e8 100%);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(36, 168, 232, 0.42);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 32px rgba(92, 225, 255, 0.55);
+      filter: brightness(1.08);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    /* Top HUD Row */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: 44px; /* clear top-left host Play menu on mobile/embedded */
+    }
+
+    .hud-chip {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-block {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-value.cyan { color: var(--accent-cyan); }
+    .stat-value.gold { color: var(--accent-gold); }
+    .stat-value.ok { color: var(--accent-ok); }
+    .stat-value.warn { color: var(--accent-flare); }
+
+    .signal-bar-wrap {
+      width: 72px;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .signal-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #5ef2b6, #5ce1ff);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .hud-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--accent-cyan);
+      background: rgba(20, 38, 78, 0.92);
+      outline: none;
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent-cyan);
+      background: rgba(34, 96, 178, 0.72);
+      color: #ffffff;
+    }
+
+    /* Middle zone: Tutorial Banner + Telemetry Drawer */
+    .hud-middle {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      position: relative;
+      margin: 8px 0;
+      min-height: 0;
+    }
+
+    /* Interactive Tutorial Banner */
+    #tutorial-banner {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(500px, calc(100vw - 32px));
+      width: max-content;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(14, 28, 66, 0.94), rgba(8, 16, 40, 0.94));
+      border: 1px solid rgba(92, 225, 255, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(92, 225, 255, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #tutorial-banner.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -10px);
+    }
+
+    .tut-step-badge {
+      flex-shrink: 0;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(92, 225, 255, 0.18);
+      border: 1px solid rgba(92, 225, 255, 0.45);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    .tut-text strong {
+      color: var(--accent-gold);
+    }
+
+    /* Solar Flare Alert Banner */
+    #flare-banner {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(460px, calc(100vw - 32px));
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(84, 26, 12, 0.94), rgba(44, 14, 18, 0.94));
+      border: 1px solid rgba(255, 148, 82, 0.78);
+      box-shadow: 0 10px 30px rgba(255, 96, 36, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: pulseFlare 1.2s infinite ease-in-out;
+    }
+
+    #flare-banner.hidden {
+      display: none;
+    }
+
+    @keyframes pulseFlare {
+      0%, 100% { box-shadow: 0 0 18px rgba(255, 126, 71, 0.35); }
+      50% { box-shadow: 0 0 32px rgba(255, 168, 82, 0.72); }
+    }
+
+    .btn-flare {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid #ffd479;
+      background: linear-gradient(135deg, #ff7e47, #ffb347);
+      color: #1c0804;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Collapsible Telemetry Console */
+    #telemetry-panel {
+      margin-left: auto;
+      width: 300px;
+      max-height: 100%;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    #telemetry-panel.collapsed {
+      display: none;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(112, 186, 255, 0.2);
+      background: rgba(16, 30, 66, 0.65);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+    }
+
+    .panel-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(112, 186, 255, 0.14);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(92, 225, 255, 0.16);
+      border-color: rgba(92, 225, 255, 0.42);
+      color: #ffffff;
+    }
+
+    .panel-body {
+      padding: 10px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .comet-card {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(112, 186, 255, 0.2);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .comet-card.selected {
+      border-color: var(--accent-cyan);
+      background: rgba(92, 225, 255, 0.12);
+    }
+
+    .comet-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .comet-name {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .comet-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(92, 225, 255, 0.18);
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .comet-badge.tail {
+      background: rgba(255, 212, 121, 0.2);
+      color: var(--accent-gold);
+    }
+
+    .comet-badge.slingshot {
+      background: rgba(182, 146, 255, 0.24);
+      color: var(--accent-violet);
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .metric-cell span {
+      display: block;
+      color: var(--text-dim);
+      font-size: 10px;
+    }
+
+    .log-entry {
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border-left: 3px solid var(--accent-cyan);
+      font-size: 12px;
+      line-height: 1.38;
+      color: #d8e8ff;
+    }
+
+    .log-entry.gold { border-left-color: var(--accent-gold); }
+    .log-entry.flare { border-left-color: var(--accent-flare); }
+    .log-entry.violet { border-left-color: var(--accent-violet); }
+
+    .log-time {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+
+    .goal-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .goal-item.done {
+      background: rgba(94, 242, 182, 0.1);
+      color: #c8ffea;
+    }
+
+    .goal-check {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--text-dim);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      margin-top: 1px;
+    }
+
+    .goal-item.done .goal-check {
+      border-color: var(--accent-ok);
+      background: rgba(94, 242, 182, 0.22);
+      color: var(--accent-ok);
+    }
+
+    /* Bottom Dock: Actions + View Scale + Time Warp */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+      flex-wrap: wrap;
+    }
+
+    .dock-btn {
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(112, 186, 255, 0.24);
+      background: rgba(18, 34, 72, 0.72);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+
+    .dock-btn:hover, .dock-btn:focus-visible {
+      border-color: var(--accent-cyan);
+      background: rgba(28, 56, 114, 0.88);
+      outline: none;
+    }
+
+    .dock-btn.active {
+      border-color: var(--accent-cyan);
+      background: linear-gradient(135deg, rgba(30, 116, 232, 0.88), rgba(44, 174, 236, 0.88));
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(92, 225, 255, 0.35);
+    }
+
+    .dock-btn.gold-btn {
+      border-color: rgba(255, 212, 121, 0.45);
+      background: rgba(84, 58, 18, 0.56);
+      color: #ffebc0;
+    }
+
+    .dock-btn.gold-btn:hover, .dock-btn.gold-btn.active {
+      border-color: var(--accent-gold);
+      background: linear-gradient(135deg, rgba(188, 126, 24, 0.86), rgba(232, 174, 56, 0.86));
+      color: #160c02;
+    }
+
+    .warp-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(112, 186, 255, 0.2);
+      background: rgba(14, 26, 56, 0.72);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .warp-btn.active {
+      border-color: var(--accent-gold);
+      background: rgba(255, 212, 121, 0.22);
+      color: var(--accent-gold);
+    }
+
+    /* Concept Explanation Pop-Up & Field Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(3, 6, 18, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .concept-modal {
+      max-width: 480px;
+      width: 100%;
+      max-height: min(84dvh, 620px);
+      overflow-y: auto;
+      padding: 24px 24px 20px;
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(12, 24, 56, 0.96), rgba(6, 12, 30, 0.97));
+      border: 1px solid rgba(112, 204, 255, 0.5);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.7), 0 0 36px rgba(92, 225, 255, 0.18);
+    }
+
+    .concept-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(92, 225, 255, 0.16);
+      border: 1px solid rgba(92, 225, 255, 0.4);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 10px;
+    }
+
+    .concept-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .concept-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #d9e8ff;
+    }
+
+    .vocab-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 212, 121, 0.08);
+      border: 1px solid rgba(255, 212, 121, 0.28);
+      margin-bottom: 16px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #ffefd0;
+    }
+
+    .vocab-box strong {
+      color: var(--accent-gold);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .guide-item {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(112, 186, 255, 0.2);
+    }
+
+    .guide-item.locked {
+      opacity: 0.55;
+    }
+
+    .guide-item h4 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      color: var(--accent-cyan);
+    }
+
+    .guide-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #cfe0fa;
+    }
+
+    /* Responsive adjustments for phones & compact viewports */
+    @media (max-width: 780px) {
+      .title-highlights {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .hud-brand-group {
+        margin-left: 40px;
+      }
+
+      .hud-chip {
+        padding: 6px 9px;
+        gap: 8px;
+      }
+
+      .stat-value {
+        font-size: 13px;
+      }
+
+      #telemetry-panel {
+        position: fixed;
+        top: calc(var(--safe-top) + 56px);
+        right: var(--safe-right);
+        bottom: calc(var(--safe-bottom) + 72px);
+        width: min(310px, calc(100vw - 24px));
+        z-index: 25;
+      }
+
+      .hud-bottom {
+        justify-content: center;
+      }
+
+      .dock-btn {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      .warp-btn {
+        min-width: 40px;
+        padding: 6px 8px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .hud-top {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .hud-brand-group {
+        margin-left: 36px;
+        flex: 1 1 auto;
+      }
+
+      .hud-top-right {
+        width: 100%;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+
+      .icon-btn {
+        min-height: 38px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+
+      .stat-value {
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .signal-bar-wrap {
+        width: 54px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .title-card {
+        padding: 16px 20px 14px;
+        max-width: 620px;
+      }
+
+      .title-heading {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+
+      .title-subtitle {
+        font-size: 13px;
+        line-height: 1.35;
+        margin-bottom: 12px;
+      }
+
+      .title-highlights {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .highlight-pill {
+        padding: 7px 6px;
+        font-size: 11px;
+      }
+
+      .btn-primary {
+        min-height: 44px;
+        padding: 10px 22px;
+        font-size: 15px;
+      }
+
+      .concept-modal {
+        padding: 14px 18px 14px;
+        max-height: 92dvh;
+      }
+
+      .concept-tag {
+        margin-bottom: 6px;
+      }
+
+      .concept-title {
+        font-size: 20px;
+        margin-bottom: 6px;
+      }
+
+      .concept-body {
+        font-size: 13.5px;
+        line-height: 1.4;
+        margin-bottom: 10px;
+      }
+
+      .vocab-box {
+        padding: 8px 10px;
+        font-size: 12.5px;
+        margin-bottom: 10px;
+      }
+
+      #tutorial-banner {
+        padding: 7px 12px;
+      }
+
+      .tut-text {
+        font-size: 12.5px;
+      }
+    }
+  </style>
+</head>
+<body class="on-title">
+  <canvas id="sim-canvas" aria-label="Oort Cloud Comet Factory orbital simulation"></canvas>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div class="hud-top">
+      <div class="hud-brand-group interactive">
+        <div class="hud-chip">
+          <div class="stat-block">
+            <span class="stat-label">Sim Year</span>
+            <span id="hud-year" class="stat-value cyan">Yr 0</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Tracked</span>
+            <span id="hud-comets" class="stat-value">0</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Discoveries</span>
+            <span id="hud-score" class="stat-value gold">0</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Telemetry</span>
+            <div class="signal-bar-wrap" aria-label="Telemetry Signal Integrity">
+              <div id="hud-signal-fill" class="signal-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-right interactive">
+        <button id="btn-guide" class="icon-btn" type="button" title="Astronomy Field Guide">Guide</button>
+        <button id="btn-telemetry" class="icon-btn active" type="button" title="Toggle Telemetry Console">Telemetry</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">Sound On</button>
+      </div>
+    </div>
+
+    <!-- Middle HUD: Tutorial / Flare Banner + Collapsible Telemetry Panel -->
+    <div class="hud-middle">
+      <div id="tutorial-banner" class="interactive hidden" role="status">
+        <span id="tut-step-badge" class="tut-step-badge">STEP 1/3</span>
+        <div id="tut-text" class="tut-text"></div>
+      </div>
+
+      <div id="flare-banner" class="interactive hidden" role="alert">
+        <div class="tut-text">
+          <strong>Solar Flare Wave!</strong> Ion tails are buffeting — shield observatory sensors!
+        </div>
+        <button id="btn-shield" class="btn-flare" type="button">Shield &amp; Recalibrate</button>
+      </div>
+
+      <aside id="telemetry-panel" class="interactive" aria-label="Cometary Dynamics Telemetry Console">
+        <div class="panel-header">
+          <span class="panel-title">Telemetry Console</span>
+          <button id="btn-close-telemetry" class="tab-btn" type="button" style="flex:0;padding:4px 8px;">Hide</button>
+        </div>
+        <div class="panel-tabs">
+          <button id="tab-comets" class="tab-btn active" type="button">Comets</button>
+          <button id="tab-goals" class="tab-btn" type="button">Missions</button>
+          <button id="tab-log" class="tab-btn" type="button">Log</button>
+        </div>
+        <div id="telemetry-body" class="panel-body"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom Dock -->
+    <div class="hud-bottom">
+      <div class="dock-group interactive" aria-label="Gravitational Nudge Tools">
+        <button id="btn-passing-star" class="dock-btn active" type="button">★ Passing Star</button>
+        <button id="btn-galactic-tide" class="dock-btn gold-btn" type="button">✦ Galactic Tide</button>
+      </div>
+
+      <div class="dock-group interactive" aria-label="Camera Scale Presets">
+        <button id="btn-view-outer" class="dock-btn active" type="button">Oort Shell (100k AU)</button>
+        <button id="btn-view-inner" class="dock-btn" type="button">Inner Sun &amp; Jupiter</button>
+      </div>
+
+      <div class="dock-group interactive" aria-label="Time Warp Controls">
+        <button class="warp-btn" data-warp="0" type="button">❚❚</button>
+        <button class="warp-btn" data-warp="1" type="button">1x</button>
+        <button class="warp-btn" data-warp="10" type="button">10x</button>
+        <button class="warp-btn active" data-warp="100" type="button">100x</button>
+        <button class="warp-btn" data-warp="1000" type="button">1000x</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="interactive">
+    <div class="title-card">
+      <div class="title-kicker">Astronomy Orbital Dynamics Observatory</div>
+      <h1 class="title-heading">Oort Cloud Comet Factory</h1>
+      <p class="title-subtitle">
+        100,000 AU beyond the Sun lies a shimmering spherical shell of ancient icy worlds.
+        Guide passing stars and galactic tides to send dormant icebergs diving past Jupiter and the Sun.
+      </p>
+      <div class="title-highlights">
+        <div class="highlight-pill">
+          <strong>Star Nudges</strong>
+          Perturb outer-shell iceballs into million-year dives
+        </div>
+        <div class="highlight-pill">
+          <strong>Twin Tails</strong>
+          Watch curved dust &amp; blue ion tails ignite near the Sun
+        </div>
+        <div class="highlight-pill">
+          <strong>Jupiter &amp; Flares</strong>
+          Track gravity slingshots &amp; shield telemetry waves
+        </div>
+      </div>
+      <button id="btn-start" class="btn-primary" type="button">Launch Observatory</button>
+    </div>
+  </div>
+
+  <!-- Concept Pop-Up Dialogue -->
+  <div id="concept-backdrop" class="modal-backdrop interactive hidden" role="dialog" aria-modal="true">
+    <div class="concept-modal">
+      <span id="concept-tag" class="concept-tag">NEW CONCEPT</span>
+      <h2 id="concept-title" class="concept-title">The Oort Cloud</h2>
+      <p id="concept-body" class="concept-body"></p>
+      <div id="concept-vocab" class="vocab-box"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="btn-primary" type="button">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide Modal -->
+  <div id="guide-backdrop" class="modal-backdrop interactive hidden" role="dialog" aria-modal="true">
+    <div class="concept-modal">
+      <span class="concept-tag">K-12 ASTRONOMY FIELD GUIDE</span>
+      <h2 class="concept-title">Cometary Dynamics Glossary</h2>
+      <div id="guide-list" class="guide-list"></div>
+      <div class="modal-footer">
+        <button id="btn-guide-close" class="btn-primary" type="button">Close Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

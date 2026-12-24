@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Kuiper Belt Zoo — Outer Solar System Taxonomy Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060a14;
+      --panel-bg: rgba(11, 18, 36, 0.88);
+      --panel-border: rgba(86, 214, 255, 0.28);
+      --panel-glow: rgba(56, 189, 248, 0.16);
+      --cyan: #4de2ff;
+      --cyan-dim: #1d6f8a;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== TITLE OVERLAY ===== */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 42%, rgba(9, 17, 38, 0.38) 0%, rgba(5, 9, 20, 0.78) 100%);
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    .title-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(14, 34, 62, 0.78);
+      border: 1px solid rgba(77, 226, 255, 0.45);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(36px, 6.2vw, 62px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      color: #ffffff;
+      text-shadow: 0 0 28px rgba(77, 226, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .title-sub {
+      margin: 12px auto 26px;
+      max-width: 560px;
+      font-size: clamp(14px, 2vw, 18px);
+      line-height: 1.45;
+      color: #cbd5e1;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #04101f;
+      background: linear-gradient(135deg, #67e8f9 0%, #38bdf8 55%, #818cf8 100%);
+      border: none;
+      border-radius: 10px;
+      padding: 14px 30px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45), 0 4px 12px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      background: rgba(15, 25, 48, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(25, 42, 76, 0.92);
+      border-color: var(--cyan);
+    }
+
+    /* ===== TOP HUD BAR ===== */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .hud-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .hud-value.gold {
+      color: var(--gold);
+    }
+
+    .tier-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 118px;
+    }
+
+    .tier-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .tier-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      transition: width 0.35s ease;
+    }
+
+    .hud-btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(20, 36, 68, 0.94);
+    }
+
+    /* ===== MAIN GAMEPLAY LAYOUT (DESKTOP LANDSCAPE) ===== */
+    #play-workspace {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 0;
+      margin-top: 8px;
+    }
+
+    #stage-spacer {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      position: relative;
+    }
+
+    /* Conveyor Queue Strip */
+    #conveyor-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(9, 15, 31, 0.78);
+      border: 1px solid rgba(77, 226, 255, 0.22);
+      border-radius: 12px;
+      padding: 6px 10px;
+      max-width: 100%;
+      overflow-x: auto;
+      align-self: flex-start;
+      backdrop-filter: blur(6px);
+    }
+
+    .queue-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      padding-right: 4px;
+    }
+
+    .queue-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(15, 25, 48, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 12px;
+      white-space: nowrap;
+      color: var(--text-muted);
+    }
+
+    .queue-chip.active {
+      border-color: var(--cyan);
+      background: rgba(14, 48, 78, 0.85);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(77, 226, 255, 0.28);
+    }
+
+    .queue-chip.done {
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--emerald);
+    }
+
+    .queue-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .queue-chip.active .queue-dot { background: var(--cyan); }
+    .queue-chip.done .queue-dot { background: var(--emerald); }
+
+    /* Feedback Toast over stage */
+    #stage-feedback {
+      align-self: center;
+      margin-bottom: 6px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 92%;
+      background: rgba(11, 18, 36, 0.92);
+      border: 1px solid var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease;
+    }
+
+    #stage-feedback.error {
+      border-color: var(--rose);
+      color: #fecdd3;
+      background: rgba(48, 12, 24, 0.94);
+    }
+
+    #stage-feedback.success {
+      border-color: var(--emerald);
+      color: #a7f3d0;
+      background: rgba(6, 40, 32, 0.94);
+    }
+
+    /* ===== SPECIMEN DOSSIER / SORTER PANEL ===== */
+    #sorter-panel {
+      width: 390px;
+      max-width: 44vw;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow-y: auto;
+      max-height: calc(100dvh - 88px);
+    }
+
+    .dossier-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      padding-bottom: 8px;
+    }
+
+    .specimen-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .specimen-name {
+      margin: 2px 0 0;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+
+    .specimen-region {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 6px;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .telemetry-box {
+      background: rgba(6, 12, 26, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .telemetry-k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .telemetry-v {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-top: 1px;
+    }
+
+    .clue-box {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #cbd5e1;
+      background: rgba(14, 34, 62, 0.5);
+      border-left: 3px solid var(--cyan);
+      padding: 7px 10px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .section-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    /* IAU Criteria Rows */
+    .criteria-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .criterion-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(8, 14, 30, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 7px 10px;
+      transition: border-color 0.15s;
+    }
+
+    .criterion-row.answered-yes {
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+
+    .criterion-row.answered-no {
+      border-color: rgba(251, 113, 133, 0.55);
+    }
+
+    .criterion-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .criterion-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .criterion-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .yn-group {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .yn-btn {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      min-width: 46px;
+      min-height: 36px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .yn-btn.selected-yes {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: var(--emerald);
+      color: #6ee7b7;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.3);
+    }
+
+    .yn-btn.selected-no {
+      background: rgba(244, 63, 94, 0.25);
+      border-color: var(--rose);
+      color: #fda4af;
+      box-shadow: 0 0 10px rgba(251, 113, 133, 0.3);
+    }
+
+    /* Classification Stamp Buttons */
+    .stamp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .stamp-btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 10px 8px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(15, 25, 48, 0.88);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+
+    .stamp-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .stamp-btn[data-stamp="planet"] { border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; }
+    .stamp-btn[data-stamp="planet"]:hover { background: rgba(56, 189, 248, 0.2); box-shadow: 0 0 14px rgba(56, 189, 248, 0.35); }
+
+    .stamp-btn[data-stamp="dwarf_planet"] { border-color: rgba(251, 191, 36, 0.6); color: #fde68a; }
+    .stamp-btn[data-stamp="dwarf_planet"]:hover { background: rgba(251, 191, 36, 0.2); box-shadow: 0 0 14px rgba(251, 191, 36, 0.35); }
+
+    .stamp-btn[data-stamp="small_body"] { border-color: rgba(167, 139, 250, 0.6); color: #ddd6fe; }
+    .stamp-btn[data-stamp="small_body"]:hover { background: rgba(167, 139, 250, 0.2); box-shadow: 0 0 14px rgba(167, 139, 250, 0.35); }
+
+    .stamp-btn[data-stamp="moon"] { border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+    .stamp-btn[data-stamp="moon"]:hover { background: rgba(52, 211, 153, 0.2); box-shadow: 0 0 14px rgba(52, 211, 153, 0.35); }
+
+    /* ===== MINI-LAB HUD PANELS ===== */
+    #minilab-panel {
+      width: 390px;
+      max-width: 44vw;
+      background: var(--panel-bg);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+      align-self: center;
+    }
+
+    .lab-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .lab-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .lab-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .lab-meter-box {
+      background: rgba(6, 12, 26, 0.78);
+      border: 1px solid rgba(77, 226, 255, 0.28);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .lab-meter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .lab-meter-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .lab-progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+
+    .lab-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--gold), var(--emerald));
+      transition: width 0.12s ease;
+    }
+
+    /* ===== MODALS (TUTORIAL, CONCEPT POP-UP, FIELD GUIDE, SUMMARY) ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 8, 18, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 95vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: rgba(10, 18, 36, 0.96);
+      border: 1px solid rgba(77, 226, 255, 0.45);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.7), 0 0 28px rgba(56, 189, 248, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-card.wide {
+      width: min(780px, 96vw);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d1d9e6;
+      margin: 0;
+    }
+
+    .analogy-box {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #fde68a;
+      line-height: 1.4;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    /* Field Guide Tabs & Grid */
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 8px 16px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: rgba(15, 25, 48, 0.7);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .guide-card {
+      background: rgba(7, 13, 28, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .guide-card.unlocked {
+      border-color: rgba(77, 226, 255, 0.42);
+    }
+
+    .guide-card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .guide-thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .guide-thumb.locked {
+      filter: brightness(0.15) contrast(1.2);
+      opacity: 0.6;
+    }
+
+    .glossary-item {
+      background: rgba(7, 13, 28, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .glossary-term {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    /* ===== RESPONSIVE PORTRAIT & COMPACT PHONE ===== */
+    @media (max-width: 820px) {
+      #sorter-panel, #minilab-panel {
+        width: 330px;
+        max-width: 48vw;
+        padding: 11px 12px;
+        gap: 7px;
+      }
+      .specimen-name { font-size: 20px; }
+      .criterion-title { font-size: 13px; }
+    }
+
+    @media (orientation: portrait), (max-width: 680px) {
+      #top-hud {
+        padding-left: 44px; /* keep clear of top-left host Play menu on phones */
+        gap: 6px;
+      }
+      .hud-cluster {
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .tier-bar-wrap {
+        min-width: 96px;
+      }
+      .hud-btn {
+        min-height: 38px;
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+      #conveyor-strip {
+        display: none;
+      }
+      #play-workspace {
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+      #stage-spacer {
+        min-height: 28dvh;
+      }
+      #sorter-panel, #minilab-panel {
+        width: 100%;
+        max-width: 100%;
+        max-height: 58dvh;
+        padding: 9px 11px;
+        gap: 6px;
+      }
+      .telemetry-grid {
+        display: none;
+      }
+      .clue-box {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+      .criterion-row {
+        padding: 5px 8px;
+      }
+      .criterion-sub {
+        display: none;
+      }
+      .yn-btn {
+        min-height: 36px;
+        min-width: 46px;
+      }
+      .stamp-btn {
+        min-height: 44px;
+        font-size: 13px;
+      }
+    }
+
+    .tutorial-banner {
+      align-self: center;
+      width: min(460px, 96%);
+      background: rgba(10, 20, 42, 0.94);
+      border: 1px solid rgba(77, 226, 255, 0.55);
+      border-radius: 12px;
+      padding: 9px 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .tutorial-banner-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tutorial-banner-body {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #dbeafe;
+    }
+
+    @media (max-height: 440px) and (orientation: landscape) {
+      #ui-root {
+        padding: 6px 10px 6px 10px;
+      }
+      #top-hud {
+        padding-left: 44px;
+        gap: 6px;
+      }
+      .hud-pill { padding: 3px 8px; }
+      .hud-btn { min-height: 32px; padding: 3px 9px; font-size: 11px; }
+      #play-workspace {
+        margin-top: 4px;
+        gap: 8px;
+      }
+      #conveyor-strip { display: none; }
+      .tutorial-banner {
+        padding: 6px 9px;
+      }
+      .tutorial-banner-body {
+        font-size: 11px;
+      }
+      #sorter-panel, #minilab-panel {
+        width: 340px;
+        max-width: 52vw;
+        max-height: calc(100dvh - 50px);
+        padding: 7px 9px;
+        gap: 4px;
+      }
+      .dossier-header { padding-bottom: 4px; }
+      .specimen-code { font-size: 10px; }
+      .specimen-name { font-size: 16px; }
+      .specimen-region { font-size: 10px; padding: 2px 6px; }
+      .telemetry-grid { display: none; }
+      .clue-box { display: none; }
+      .section-title { font-size: 10px; margin-top: 0; }
+      .criteria-list { gap: 4px; }
+      .criterion-row { padding: 3px 6px; }
+      .criterion-title { font-size: 12px; }
+      .criterion-sub { display: none; }
+      .yn-btn { min-height: 28px; min-width: 40px; font-size: 11px; }
+      .stamp-grid { gap: 5px; }
+      .stamp-btn { min-height: 32px; padding: 4px 6px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live-World Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-badge">IAU Outer Solar System Taxonomy Lab</div>
+    <h1 class="title-heading">KUIPER BELT ZOO</h1>
+    <p class="title-sub">
+      Test mysterious outer-system worlds against the 3 IAU planet criteria, spin egg-shaped Haumea to reveal its ring, and map Sedna's 11,400-year detached orbit.
+    </p>
+    <div class="title-actions">
+      <button id="btn-start-game" class="btn-primary" type="button">Start Cataloging</button>
+      <button id="btn-continue-game" class="btn-secondary hidden" type="button">Continue Expedition</button>
+    </div>
+  </div>
+
+  <!-- Diegetic HUD & Workspace Overlay -->
+  <div id="ui-root" class="hidden">
+    <header id="top-hud">
+      <div class="hud-cluster interactive">
+        <div class="hud-pill">
+          <div class="tier-bar-wrap">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+              <span id="hud-tier-name" class="hud-label" style="color:#fde68a;">Tier 1: 2006 Debate</span>
+              <span id="hud-progress" class="hud-label">0/10</span>
+            </div>
+            <div class="tier-bar-track"><div id="hud-tier-fill" class="tier-bar-fill"></div></div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Reputation</span>
+          <span id="hud-rep" class="hud-value gold">0</span>
+        </div>
+      </div>
+
+      <div class="hud-cluster interactive">
+        <button id="btn-field-guide" class="hud-btn" type="button">Field Guide</button>
+        <button id="btn-help" class="hud-btn" type="button" aria-label="Tutorial">Guide</button>
+        <button id="btn-mute" class="hud-btn" type="button" aria-label="Toggle Audio">Sound: ON</button>
+      </div>
+    </header>
+
+    <main id="play-workspace">
+      <section id="stage-spacer">
+        <div id="conveyor-strip" class="interactive" aria-label="Specimen Conveyor Queue"></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+          <div id="stage-feedback" class="hidden"></div>
+          <div id="tutorial-banner" class="tutorial-banner interactive hidden"></div>
+        </div>
+      </section>
+
+      <!-- Main IAU Sorter Panel -->
+      <aside id="sorter-panel" class="interactive">
+        <div class="dossier-header">
+          <div>
+            <div id="sp-code" class="specimen-code">SPECIMEN #01</div>
+            <h2 id="sp-name" class="specimen-name">Pluto</h2>
+          </div>
+          <div id="sp-region" class="specimen-region">Kuiper Belt</div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="telemetry-box">
+            <div class="telemetry-k">Diameter</div>
+            <div id="sp-diameter" class="telemetry-v">2,377 km</div>
+          </div>
+          <div class="telemetry-box">
+            <div class="telemetry-k">Orbit Period</div>
+            <div id="sp-orbit" class="telemetry-v">248 yrs</div>
+          </div>
+          <div class="telemetry-box">
+            <div class="telemetry-k">Shape Scan</div>
+            <div id="sp-shape" class="telemetry-v">Spherical</div>
+          </div>
+          <div class="telemetry-box">
+            <div class="telemetry-k">Orbit Lane</div>
+            <div id="sp-lane" class="telemetry-v">Crowded Belt</div>
+          </div>
+        </div>
+
+        <div id="sp-clue" class="clue-box">
+          Orbits the Sun at 39.5 AU, pulled round by gravity, but shares the Kuiper Belt with thousands of icy neighbors.
+        </div>
+
+        <div class="section-title">Step 1 — Test the 3 IAU Criteria</div>
+        <div class="criteria-list">
+          <div id="row-sun" class="criterion-row">
+            <div class="criterion-info">
+              <span class="criterion-title">1. Orbits the Sun?</span>
+              <span class="criterion-sub">Directly orbits the Sun (not a planet)</span>
+            </div>
+            <div class="yn-group">
+              <button class="yn-btn" data-crit="orbitsSun" data-val="true" type="button">YES</button>
+              <button class="yn-btn" data-crit="orbitsSun" data-val="false" type="button">NO</button>
+            </div>
+          </div>
+
+          <div id="row-round" class="criterion-row">
+            <div class="criterion-info">
+              <span class="criterion-title">2. Round by Gravity?</span>
+              <span class="criterion-sub">Hydrostatic equilibrium (sphere/ellipsoid)</span>
+            </div>
+            <div class="yn-group">
+              <button class="yn-btn" data-crit="isRound" data-val="true" type="button">YES</button>
+              <button class="yn-btn" data-crit="isRound" data-val="false" type="button">NO</button>
+            </div>
+          </div>
+
+          <div id="row-cleared" class="criterion-row">
+            <div class="criterion-info">
+              <span class="criterion-title">3. Cleared Its Orbit?</span>
+              <span class="criterion-sub">Dominates lane with no belt of rivals</span>
+            </div>
+            <div class="yn-group">
+              <button class="yn-btn" data-crit="clearedOrbit" data-val="true" type="button">YES</button>
+              <button class="yn-btn" data-crit="clearedOrbit" data-val="false" type="button">NO</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">Step 2 — Stamp Classification</div>
+        <div class="stamp-grid">
+          <button class="stamp-btn" data-stamp="planet" type="button">Planet</button>
+          <button class="stamp-btn" data-stamp="dwarf_planet" type="button">Dwarf Planet</button>
+          <button class="stamp-btn" data-stamp="small_body" type="button">Small Body</button>
+          <button class="stamp-btn" data-stamp="moon" type="button">Moon</button>
+        </div>
+      </aside>
+
+      <!-- Mini-Lab HUD Panel (Haumea Spin Lab / Sedna Orbit Mapper) -->
+      <aside id="minilab-panel" class="interactive hidden">
+        <div id="lab-badge" class="lab-badge">INTERACTIVE MINI-LAB</div>
+        <h2 id="lab-title" class="lab-title">Haumea Spin Lab</h2>
+        <p id="lab-desc" class="lab-desc"></p>
+
+        <div class="lab-meter-box">
+          <div class="lab-meter-row">
+            <span id="lab-meter-label" class="hud-label">Rotation Period</span>
+            <span id="lab-meter-val" class="lab-meter-val">24.0 hrs</span>
+          </div>
+          <div class="lab-progress-track">
+            <div id="lab-progress-fill" class="lab-progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="lab-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-lab-action" class="btn-primary" style="flex:1;padding:12px 16px;font-size:15px;" type="button">Spin Faster!</button>
+          <button id="btn-lab-continue" class="btn-primary hidden" style="flex:1;padding:12px 16px;font-size:15px;" type="button">Classify Specimen</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Generic Modal Container (Tutorial / Concept Pop-up / Field Guide / Complete) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-card" class="modal-card"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

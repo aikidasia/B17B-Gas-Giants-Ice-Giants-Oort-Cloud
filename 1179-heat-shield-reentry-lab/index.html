@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="pillowfort:mobile-ready" content="any">
+    <title>Heat-Shield Reentry Lab</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <canvas id="sim-canvas" aria-label="Atmospheric Entry Physics Simulation"></canvas>
+
+    <!-- UI Overlay Root (pointer-events: none; interactive children enable auto) -->
+    <div id="ui-root">
+      <!-- Title Screen Overlay -->
+      <section id="title-overlay" class="overlay-screen">
+        <div class="title-card">
+          <div class="eyebrow">AEROTHERMODYNAMICS SIMULATION LAB</div>
+          <h1 class="game-title">HEAT-SHIELD<br>REENTRY LAB</h1>
+          <p class="title-desc">
+            Balance entry corridor angles and carbon-phenolic heat-shield thickness to survive
+            fiery atmospheric entries across Earth, Mars, Titan, Venus, and Jupiter’s 47.8 km/s
+            230-g plunge.
+          </p>
+          <div class="title-planets">
+            <span class="planet-chip">EARTH · 11.1 km/s</span>
+            <span class="planet-chip">MARS · 6.0 km/s</span>
+            <span class="planet-chip">TITAN · 6.5 km/s</span>
+            <span class="planet-chip">VENUS · 11.5 km/s</span>
+            <span class="planet-chip accent">JUPITER · 47.8 km/s</span>
+          </div>
+          <button id="btn-start" class="btn btn-primary btn-hero" type="button">
+            ENTER ENGINEERING BAY
+          </button>
+        </div>
+      </section>
+
+      <!-- Persistent Top HUD Bar (shown during gameplay) -->
+      <header id="top-bar" class="top-bar hidden">
+        <div class="top-left">
+          <button id="btn-missions" class="btn btn-chip" type="button">
+            <span id="hud-planet-name">EARTH</span>
+            <span class="chip-sub" id="hud-planet-speed">11.1 km/s</span>
+            <span class="chip-arrow">▾</span>
+          </button>
+          <div class="score-pill" id="hud-score">SCORE 0</div>
+        </div>
+        <div class="top-right">
+          <button id="btn-glossary" class="btn btn-icon-text" type="button" title="Lab Guide &amp; Glossary">
+            ? GUIDE
+          </button>
+          <button id="btn-mute" class="btn btn-icon-text" type="button" title="Toggle Audio">
+            SFX ON
+          </button>
+        </div>
+      </header>
+
+      <!-- Pre-Launch Engineering Bay Panel -->
+      <section id="prep-panel" class="prep-panel hidden">
+        <div class="prep-header">
+          <div>
+            <div class="prep-title" id="prep-mission-title">Earth · Lunar Return Capsule</div>
+            <div class="prep-brief" id="prep-mission-brief"></div>
+          </div>
+          <div class="prep-stats-inline" id="prep-planet-meta"></div>
+        </div>
+
+        <div class="prep-controls-grid">
+          <!-- Entry Angle Control -->
+          <div class="control-block" id="ctrl-angle-block">
+            <div class="control-label-row">
+              <label for="slider-angle">ENTRY CORRIDOR ANGLE</label>
+              <span class="control-value" id="val-angle">-6.8°</span>
+            </div>
+            <div class="slider-row">
+              <button id="btn-angle-dec" class="btn btn-step" type="button" aria-label="Steeper angle">
+                −
+              </button>
+              <input id="slider-angle" type="range" step="0.1">
+              <button id="btn-angle-inc" class="btn btn-step" type="button" aria-label="Shallower angle">
+                +
+              </button>
+            </div>
+            <div class="control-hint-row">
+              <span id="hint-angle-status" class="status-tag status-ok">IN TARGET CORRIDOR</span>
+              <span class="micro-note" id="hint-angle-bounds">Too steep: Burn / G · Too shallow: Skip</span>
+            </div>
+          </div>
+
+          <!-- Ablative Shield Control -->
+          <div class="control-block" id="ctrl-shield-block">
+            <div class="control-label-row">
+              <label for="slider-shield">ABLATIVE HEAT SHIELD</label>
+              <span class="control-value" id="val-shield">52 mm</span>
+            </div>
+            <div class="slider-row">
+              <button id="btn-shield-dec" class="btn btn-step" type="button" aria-label="Thinner shield">
+                −
+              </button>
+              <input id="slider-shield" type="range" step="1">
+              <button id="btn-shield-inc" class="btn btn-step" type="button" aria-label="Thicker shield">
+                +
+              </button>
+            </div>
+            <div class="control-hint-row">
+              <span id="hint-shield-mass" class="status-tag status-info">TOTAL MASS: 654 kg</span>
+              <span class="micro-note" id="hint-shield-note">Carbon-Phenolic Ablator</span>
+            </div>
+          </div>
+
+          <!-- Launch CTA -->
+          <div class="launch-block" id="ctrl-launch-block">
+            <button id="btn-launch" class="btn btn-launch" type="button">
+              LAUNCH PROBE
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Flight Telemetry HUD -->
+      <section id="flight-hud" class="flight-hud hidden">
+        <div class="gauges-strip">
+          <div class="gauge-card">
+            <div class="gauge-label">ALTITUDE</div>
+            <div class="gauge-val" id="g-alt">120.0 km</div>
+          </div>
+          <div class="gauge-card">
+            <div class="gauge-label">VELOCITY</div>
+            <div class="gauge-val" id="g-vel">11.10 km/s</div>
+          </div>
+          <div class="gauge-card">
+            <div class="gauge-label">G-FORCE</div>
+            <div class="gauge-val" id="g-load">0.0 g</div>
+            <div class="gauge-bar"><div class="gauge-fill cyan" id="bar-g"></div></div>
+          </div>
+          <div class="gauge-card">
+            <div class="gauge-label">HEAT SHIELD</div>
+            <div class="gauge-val" id="g-shield">100%</div>
+            <div class="gauge-bar"><div class="gauge-fill green" id="bar-shield"></div></div>
+          </div>
+          <div class="gauge-card">
+            <div class="gauge-label">SURFACE TEMP</div>
+            <div class="gauge-val" id="g-temp">260 K</div>
+            <div class="gauge-sub" id="g-temp-c">-13 °C</div>
+          </div>
+        </div>
+
+        <div class="flight-controls-bar">
+          <div class="flight-time-readout" id="g-met">T+ 00:00</div>
+          <div class="time-btns" id="flight-time-btns">
+            <button id="btn-speed-1x" class="btn btn-sm active" type="button">1×</button>
+            <button id="btn-speed-2x" class="btn btn-sm" type="button">2×</button>
+            <button id="btn-pause" class="btn btn-sm" type="button">PAUSE</button>
+            <button id="btn-abort" class="btn btn-sm btn-ghost" type="button">RESET</button>
+          </div>
+          <div class="replay-btns hidden" id="replay-controls">
+            <span class="replay-badge">● SLOW-MO REPLAY (0.35×)</span>
+            <button id="btn-replay-restart" class="btn btn-sm" type="button">REPLAY</button>
+            <button id="btn-replay-done" class="btn btn-sm btn-primary" type="button">REPORT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Post-Mission Telemetry Report Modal -->
+      <section id="report-modal" class="modal-backdrop hidden">
+        <div class="modal-card report-card">
+          <div class="report-status-bar" id="rep-status-bar">MISSION RESULT</div>
+          <h2 class="report-title" id="rep-title">Safe Ocean Splashdown</h2>
+          <p class="report-explanation" id="rep-explanation"></p>
+
+          <div class="report-metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">PEAK G-FORCE</div>
+              <div class="metric-value" id="rep-peak-g">0.0 g</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">PEAK SURFACE TEMP</div>
+              <div class="metric-value" id="rep-peak-temp">0 K</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">PEAK HEAT FLUX</div>
+              <div class="metric-value" id="rep-peak-flux">0 MW/m²</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">SHIELD ABLATED</div>
+              <div class="metric-value" id="rep-ablated">0 kg</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">SHIELD REMAINING</div>
+              <div class="metric-value" id="rep-shield-rem">100%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">MISSION SCORE</div>
+              <div class="metric-value accent-text" id="rep-score">+500</div>
+            </div>
+          </div>
+
+          <div class="badges-section" id="rep-badges-section">
+            <div class="section-mini-label">DATA MASTERY BADGES</div>
+            <div class="badges-row" id="rep-badges-row"></div>
+          </div>
+
+          <div class="unlock-banner hidden" id="rep-unlock-banner"></div>
+
+          <div class="modal-actions">
+            <button id="btn-rep-replay" class="btn btn-secondary" type="button">
+              SLOW-MO REPLAY
+            </button>
+            <button id="btn-rep-retry" class="btn btn-secondary" type="button">
+              ADJUST &amp; RETRY
+            </button>
+            <button id="btn-rep-next" class="btn btn-primary hidden" type="button">
+              NEXT PLANET →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Onboarding Tutorial Banner (non-blocking in upper sky) -->
+      <section id="tutorial-modal" class="tutorial-dock hidden">
+        <div class="tutorial-card">
+          <div class="tutorial-header-row">
+            <div class="eyebrow" id="tut-step-counter">ENGINEERING BRIEFING · STEP 1 OF 4</div>
+            <div class="tutorial-actions-inline">
+              <button id="btn-tut-skip" class="btn btn-sm btn-ghost" type="button">SKIP</button>
+              <button id="btn-tut-next" class="btn btn-sm btn-primary" type="button">NEXT →</button>
+            </div>
+          </div>
+          <h2 class="tutorial-title" id="tut-title">Welcome, Entry Engineer!</h2>
+          <p class="tutorial-body" id="tut-body"></p>
+          <div class="tutorial-tip" id="tut-tip"></div>
+        </div>
+      </section>
+
+      <!-- Contextual Concept Pop-up Dialogue -->
+      <section id="concept-modal" class="modal-backdrop hidden">
+        <div class="modal-card concept-card">
+          <div class="eyebrow">NEW PHYSICS CONCEPT DETECTED</div>
+          <h2 class="modal-title" id="con-title">Plasma Bow Shock</h2>
+          <div class="concept-tagline" id="con-tagline"></div>
+          <p class="modal-body" id="con-body"></p>
+          <div class="tip-box" id="con-reallife"></div>
+          <div class="modal-actions">
+            <button id="btn-con-ok" class="btn btn-primary" type="button">GOT IT · RESUME</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mission Selector & K-12 Glossary Modal -->
+      <section id="mission-modal" class="modal-backdrop hidden">
+        <div class="modal-card mission-modal-card">
+          <div class="modal-header-row">
+            <h2 class="modal-title" id="mission-modal-heading">PLANETARY MISSIONS</h2>
+            <button id="btn-modal-close" class="btn btn-sm btn-ghost" type="button">CLOSE</button>
+          </div>
+
+          <div class="modal-tabs">
+            <button id="tab-missions" class="btn btn-sm active" type="button">MISSIONS</button>
+            <button id="tab-glossary" class="btn btn-sm" type="button">SCIENCE GLOSSARY</button>
+            <button id="btn-replay-tutorial" class="btn btn-sm btn-ghost" type="button">
+              TUTORIAL
+            </button>
+          </div>
+
+          <div id="panel-missions" class="mission-list-wrap">
+            <div class="sandbox-row">
+              <span class="micro-note">
+                Complete missions to unlock harder worlds, or enable Classroom Sandbox mode:
+              </span>
+              <button id="btn-sandbox-toggle" class="btn btn-sm" type="button">
+                UNLOCK ALL: OFF
+              </button>
+            </div>
+            <div id="mission-cards-grid" class="mission-cards-grid"></div>
+          </div>
+
+          <div id="panel-glossary" class="glossary-list hidden"></div>
+        </div>
+      </section>
+    </div>
+
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>

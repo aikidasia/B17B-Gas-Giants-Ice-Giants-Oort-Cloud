@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Interstellar Intercept</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body class="theme-cyan">
+  <div id="game-root" aria-label="Interstellar Intercept Radar Canvas"></div>
+
+  <div id="ui-root">
+    <!-- Top Telemetry Bar (Visible during gameplay) -->
+    <header id="hud-top" class="hud-top hidden">
+      <div class="hud-group hud-left">
+        <div class="hud-pill mission-pill">
+          <span class="pill-kicker" id="hud-mission-code">MISSION 01</span>
+          <strong class="pill-title" id="hud-mission-name">1I/'Oumuamua</strong>
+        </div>
+        <div class="hud-pill phase-pill">
+          <span class="phase-dot" id="phase-dot-1" title="1. Plot Orbit">1</span>
+          <span class="phase-sep"></span>
+          <span class="phase-dot" id="phase-dot-2" title="2. Spectral Scan">2</span>
+          <span class="phase-sep"></span>
+          <span class="phase-dot" id="phase-dot-3" title="3. Intercept">3</span>
+          <span class="phase-label" id="hud-phase-label">PLOT ORBIT</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-pill score-pill">
+          <span class="pill-kicker">SCORE</span>
+          <strong class="pill-value" id="hud-score">0</strong>
+        </div>
+        <button id="btn-encyclopedia" class="hud-btn" type="button" title="Planetary Encyclopedia">
+          <span class="btn-icon">◈</span>
+          <span class="btn-text">LOGS</span>
+          <span class="badge-count" id="badge-logs">0/7</span>
+        </button>
+        <button id="btn-paint" class="hud-btn" type="button" title="Sensor Paint Jobs">
+          <span class="btn-icon">◉</span>
+          <span class="btn-text">PAINT</span>
+        </button>
+        <button id="btn-mute" class="hud-btn icon-only" type="button" title="Toggle Audio" aria-label="Toggle Audio">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Phase 1: Orbital Eccentricity & Trajectory Fitter -->
+    <section id="panel-plot" class="telemetry-dock hidden" aria-label="Orbital Trajectory Fitter">
+      <div class="dock-header">
+        <div>
+          <span class="dock-kicker">PHASE 1 · ORBITAL RADAR PLOTTER</span>
+          <h2 class="dock-title" id="plot-subtitle">Match the luminous arc to the radar blips</h2>
+        </div>
+        <div class="match-meter">
+          <span class="meter-label">ARC MATCH</span>
+          <strong class="meter-value" id="plot-match-pct">0%</strong>
+          <div class="meter-track"><div class="meter-fill" id="plot-match-bar"></div></div>
+        </div>
+      </div>
+
+      <div class="plot-grid">
+        <div class="slider-card">
+          <div class="slider-row">
+            <label for="slider-e">Eccentricity (<span class="mono">e</span>)</label>
+            <strong class="mono accent-text" id="val-e">0.60</strong>
+          </div>
+          <input id="slider-e" type="range" min="0.20" max="2.60" step="0.02" value="0.60">
+          <div class="slider-scale">
+            <span>0.20 Bound</span>
+            <span>1.00 Escape</span>
+            <span>2.60 Hyperbolic</span>
+          </div>
+        </div>
+
+        <div class="slider-card">
+          <div class="slider-row">
+            <label for="slider-q">Perihelion (<span class="mono">q</span>)</label>
+            <strong class="mono accent-text" id="val-q">1.00 AU</strong>
+          </div>
+          <input id="slider-q" type="range" min="0.25" max="2.20" step="0.05" value="1.00">
+          <div class="slider-scale">
+            <span>0.25 AU Close</span>
+            <span>1.0 AU Earth</span>
+            <span>2.20 AU Far</span>
+          </div>
+        </div>
+
+        <div class="classify-card">
+          <div class="classify-readout" id="orbit-type-readout">
+            <span class="readout-tag">e &lt; 1.00 · ELLIPTICAL</span>
+            <span class="readout-desc">Bound to our Sun's gravity</span>
+          </div>
+          <div class="classify-actions">
+            <button id="btn-class-bound" class="choice-btn" type="button">BOUND<span class="btn-sub">e &lt; 1</span></button>
+            <button id="btn-class-interstellar" class="choice-btn" type="button">INTERSTELLAR<span class="btn-sub">e &gt; 1</span></button>
+          </div>
+        </div>
+
+        <div class="lock-card">
+          <div class="doppler-mini">
+            <span class="mini-label">DOPPLER</span>
+            <strong class="mono accent-text" id="val-speed">34.2 km/s</strong>
+          </div>
+          <button id="btn-lock-orbit" class="primary-btn" type="button" disabled>
+            LOCK TELEMETRY
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 2: Spectroscopic Scan & Outgassing Hypothesis Lab -->
+    <section id="panel-scan" class="telemetry-dock hidden" aria-label="Spectroscopic Hypothesis Lab">
+      <div class="dock-header">
+        <div>
+          <span class="dock-kicker">PHASE 2 · SPECTROSCOPIC ICE SCAN &amp; HYPOTHESIS LAB</span>
+          <h2 class="dock-title" id="scan-prompt">Run a light-spectrum scan to inspect composition</h2>
+        </div>
+        <button id="btn-run-scan" class="primary-btn pulse-btn" type="button">
+          RUN SPECTRAL SCAN
+        </button>
+      </div>
+
+      <div id="scan-results-wrap" class="scan-grid hidden">
+        <div class="spectrum-card">
+          <div class="spectrum-header">
+            <span class="mini-label">SPECTROSCOPIC SIGNATURE</span>
+            <span class="mono accent-text" id="scan-anomaly-badge">ANOMALY DETECTED</span>
+          </div>
+          <div id="spectrum-bars" class="spectrum-bars"></div>
+        </div>
+
+        <div class="hypothesis-card">
+          <div class="mini-label">TEST SCIENTIFIC HYPOTHESIS</div>
+          <p class="hypothesis-question" id="hypothesis-question"></p>
+          <div id="hypothesis-choices" class="hypothesis-choices"></div>
+          <div id="hypothesis-feedback" class="hypothesis-feedback hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase 3: Rapid-Response Comet Interceptor Probe HUD -->
+    <section id="panel-intercept" class="intercept-hud hidden" aria-label="Comet Interceptor Telemetry">
+      <div class="intercept-stats">
+        <div class="stat-box">
+          <span class="mini-label">SHIELDS</span>
+          <div id="hud-shields" class="shield-pips">
+            <span class="pip active"></span>
+            <span class="pip active"></span>
+            <span class="pip active"></span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <span class="mini-label">DISTANCE</span>
+          <strong class="mono accent-text" id="hud-dist">2.10 AU</strong>
+        </div>
+        <div class="stat-box">
+          <span class="mini-label">ESCAPE WINDOW</span>
+          <strong class="mono warn-text" id="hud-escape">38s</strong>
+        </div>
+        <div class="stat-box lock-progress-box">
+          <span class="mini-label">DATA LOCK</span>
+          <div class="meter-track"><div class="meter-fill" id="hud-lock-bar"></div></div>
+        </div>
+      </div>
+
+      <div class="intercept-controls-bar">
+        <span class="control-hint" id="intercept-hint">WASD / Arrows or Click-Drag to steer · SPACE for Ion Boost</span>
+        <button id="btn-ion-boost" class="boost-btn" type="button">
+          <span>ION BOOST</span>
+          <span class="boost-meter-wrap"><span id="boost-meter-fill" class="boost-meter-fill"></span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Title Screen Overlay (over live animated Phaser radar) -->
+    <div id="screen-title" class="overlay-screen">
+      <div class="title-card">
+        <div class="title-eyebrow">DEEP-SPACE TELEMETRY &amp; ORBITAL RADAR</div>
+        <h1 class="game-title">INTERSTELLAR<br><span>INTERCEPT</span></h1>
+        <p class="title-lead">
+          Track cosmic visitors from other star systems, measure hyperbolic orbits (<span class="mono">e &gt; 1</span>),
+          test outgassing science, and fly a rapid-response Comet Interceptor probe.
+        </p>
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn hero-btn" type="button">LAUNCH TRACKER</button>
+        </div>
+        <div class="title-meta">
+          <span>1I/'Oumuamua (2017)</span>
+          <span>·</span>
+          <span>2I/Borisov (2019)</span>
+          <span>·</span>
+          <span>Comet Interceptor</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Tutorial / Automatic Concept Explainer Modal -->
+    <div id="modal-explainer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="explainer-title">
+      <div class="modal-card explainer-card">
+        <div class="explainer-top">
+          <span class="explainer-badge" id="explainer-badge">CONCEPT BRIEFING</span>
+          <span class="explainer-step mono" id="explainer-step"></span>
+        </div>
+        <h2 class="modal-title" id="explainer-title">Welcome to Deep-Space Radar</h2>
+        <p class="explainer-body" id="explainer-body"></p>
+        <div class="explainer-analogy" id="explainer-analogy"></div>
+        <div class="explainer-formula mono hidden" id="explainer-formula"></div>
+        <div class="modal-actions">
+          <button id="btn-explainer-skip" class="ghost-btn hidden" type="button">SKIP TUTORIAL</button>
+          <button id="btn-explainer-next" class="primary-btn" type="button">GOT IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mission Complete / Intercept Retry Overlay -->
+    <div id="modal-result" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="modal-card result-card">
+        <div class="explainer-badge" id="result-badge">INTERCEPT COMPLETE</div>
+        <h2 class="modal-title" id="result-title">Telemetry Captured!</h2>
+        <p class="explainer-body" id="result-summary"></p>
+        <div class="result-rewards" id="result-rewards"></div>
+        <div class="modal-actions">
+          <button id="btn-result-secondary" class="ghost-btn hidden" type="button">OPEN LOGS</button>
+          <button id="btn-result-primary" class="primary-btn" type="button">NEXT MISSION</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Planetary Encyclopedia Modal -->
+    <div id="modal-encyclopedia" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="enc-title">
+      <div class="modal-card wide-card">
+        <div class="modal-header-row">
+          <div>
+            <span class="explainer-badge">PLANETARY ENCYCLOPEDIA &amp; GLOSSARY</span>
+            <h2 class="modal-title" id="enc-title">Deep-Space Field Logs</h2>
+          </div>
+          <button id="btn-enc-close" class="ghost-btn" type="button">CLOSE</button>
+        </div>
+        <div id="encyclopedia-list" class="encyclopedia-list"></div>
+      </div>
+    </div>
+
+    <!-- Sensor Paint Job Picker Modal -->
+    <div id="modal-paint" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="paint-title">
+      <div class="modal-card paint-card">
+        <div class="modal-header-row">
+          <div>
+            <span class="explainer-badge">CUSTOMIZE RADAR DISPLAY</span>
+            <h2 class="modal-title" id="paint-title">Sensor Paint Jobs</h2>
+          </div>
+          <button id="btn-paint-close" class="ghost-btn" type="button">CLOSE</button>
+        </div>
+        <div id="paint-grid" class="paint-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

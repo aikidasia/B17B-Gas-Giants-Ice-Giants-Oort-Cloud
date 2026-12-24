@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Uranus Flagship Planner</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root" aria-label="Uranus Flagship Orbital Map"></div>
+
+  <div id="ui-layer">
+    <!-- TITLE OVERLAY -->
+    <div id="title-overlay" class="overlay-screen">
+      <div class="title-card">
+        <div class="title-badge">2030s OUTER-SYSTEM FLAGSHIP CAMPAIGN</div>
+        <h1 class="game-title">URANUS FLAGSHIP<br><span class="title-gold">PLANNER</span></h1>
+        <p class="title-subtitle">
+          Only Voyager 2 ever flew briefly past Uranus in 1986. As Principal Investigator,
+          plan humanity's first dedicated Uranus Orbiter &amp; Probe across a 13-year journey!
+        </p>
+        <div class="title-pillars">
+          <div class="pillar"><span class="pillar-accent">01</span> Jupiter Slingshot</div>
+          <div class="pillar"><span class="pillar-accent">02</span> RTG Power Budget</div>
+          <div class="pillar"><span class="pillar-accent">03</span> Probe &amp; Moon Tour</div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-mission" class="btn-primary btn-lg">START MISSION</button>
+          <button id="btn-open-lab" class="btn-secondary btn-lg">MANEUVER LAB</button>
+        </div>
+        <div class="title-footer">
+          <span id="title-best-score" class="mono-dim">BEST TELEMETRY: --</span>
+          <button id="btn-title-glossary" class="btn-ghost btn-sm">MISSION GLOSSARY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP MISSION BAR -->
+    <header id="top-bar" class="hud-panel hidden">
+      <div class="top-left">
+        <div class="brand-chip">
+          <span class="dot-live"></span>
+          <span class="brand-name">URANUS FLAGSHIP</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">YEAR</span>
+          <span id="hud-year" class="stat-val mono">2031.0</span>
+        </div>
+        <div class="stat-pill phase-pill">
+          <span class="stat-label">PHASE</span>
+          <span id="hud-phase" class="stat-val gold-text">DRY RUN</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="stat-pill">
+          <span class="stat-label">TELEMETRY</span>
+          <span id="hud-telemetry" class="stat-val cyan-text mono">0 Gb</span>
+        </div>
+        <button id="btn-hud-graphs" class="btn-chip locked" title="Unlocks at Uranus Arrival">
+          <span class="chip-icon">▤</span> GRAPHS
+        </button>
+        <button id="btn-hud-lab" class="btn-chip" title="Practice Orbital Maneuvers">
+          <span class="chip-icon">☉</span> LAB
+        </button>
+        <button id="btn-hud-glossary" class="btn-chip" title="Plain-Language Glossary">
+          <span class="chip-icon">?</span> TERMS
+        </button>
+        <button id="btn-hud-mute" class="btn-chip" title="Toggle Audio">
+          <span id="mute-icon">♪</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- OBJECTIVE BANNER (TOP CENTER UNDER TOP BAR) -->
+    <div id="objective-banner" class="hidden">
+      <span class="obj-tag">OBJECTIVE</span>
+      <span id="objective-text">Select a 2030s launch window aligned with Jupiter.</span>
+    </div>
+
+    <!-- LEFT RESOURCE TELEMETRY PANEL -->
+    <aside id="panel-telemetry" class="hud-panel side-panel hidden">
+      <div class="panel-header">
+        <span class="panel-title">SPACECRAFT TELEMETRY</span>
+        <button id="btn-toggle-telemetry" class="btn-mini mobile-only">HIDE</button>
+      </div>
+      <div id="telemetry-body" class="panel-body">
+        <div class="meter-block">
+          <div class="meter-row">
+            <span class="meter-label">RTG POWER <button class="term-help" data-concept="rtg_power">?</button></span>
+            <span id="val-rtg" class="mono cyan-text">420 W</span>
+          </div>
+          <div class="meter-track"><div id="bar-rtg" class="meter-fill cyan-fill" style="width:100%"></div></div>
+          <div id="sub-rtg" class="meter-sub">Plutonium-238 output slowly fades over 13 yrs</div>
+        </div>
+
+        <div class="meter-block">
+          <div class="meter-row">
+            <span class="meter-label">BATTERY CHARGE</span>
+            <span id="val-battery" class="mono gold-text">95%</span>
+          </div>
+          <div class="meter-track"><div id="bar-battery" class="meter-fill gold-fill" style="width:95%"></div></div>
+          <div id="sub-battery" class="meter-sub">Net flow: +2 W (Charging)</div>
+        </div>
+
+        <div class="meter-block">
+          <div class="meter-row">
+            <span class="meter-label">DELTA-V FUEL <button class="term-help" data-concept="delta_v">?</button></span>
+            <span id="val-deltav" class="mono">1,450 m/s</span>
+          </div>
+          <div class="meter-track"><div id="bar-deltav" class="meter-fill emerald-fill" style="width:90%"></div></div>
+        </div>
+
+        <div class="meter-block">
+          <div class="meter-row">
+            <span class="meter-label">SYSTEM HEALTH</span>
+            <span id="val-health" class="mono emerald-text">100%</span>
+          </div>
+          <div class="meter-track"><div id="bar-health" class="meter-fill emerald-fill" style="width:100%"></div></div>
+        </div>
+
+        <div class="milestone-strip">
+          <div class="milestone-item" id="ms-launch"><span class="ms-dot"></span>Launch</div>
+          <div class="milestone-item" id="ms-jupiter"><span class="ms-dot"></span>Jupiter</div>
+          <div class="milestone-item" id="ms-uranus"><span class="ms-dot"></span>Uranus</div>
+          <div class="milestone-item" id="ms-probe"><span class="ms-dot"></span>Probe</div>
+          <div class="milestone-item" id="ms-moons"><span class="ms-dot"></span>Moons</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT CONTEXTUAL COMMAND PANEL -->
+    <aside id="panel-command" class="hud-panel side-panel hidden">
+      <div class="panel-header">
+        <span id="command-title" class="panel-title">MISSION CONTROL</span>
+        <span id="command-badge" class="badge-gold">STEP 1</span>
+      </div>
+      <div id="command-body" class="panel-body"></div>
+    </aside>
+
+    <!-- TOAST FEEDBACK -->
+    <div id="toast-container"></div>
+
+    <!-- EDUCATIONAL CONCEPT WIZARD MODAL -->
+    <div id="modal-concept" class="modal-backdrop hidden">
+      <div class="modal-card concept-card">
+        <div class="modal-eyebrow">
+          <span class="eyebrow-pill">NEW CONCEPT UNLOCKED</span>
+          <span id="concept-tag" class="mono gold-text">ORBITAL MECHANICS</span>
+        </div>
+        <h2 id="concept-title" class="modal-title">What is a Gravity Assist?</h2>
+        <p id="concept-plain" class="modal-prose"></p>
+        <div class="realworld-box">
+          <div class="realworld-label">REAL-WORLD 2030s MISSION CONNECTION</div>
+          <p id="concept-realworld" class="realworld-text"></p>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-concept-ok" class="btn-primary">GOT IT — CONTINUE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CRUISE CHOICE CARD MODAL -->
+    <div id="modal-choice" class="modal-backdrop hidden">
+      <div class="modal-card choice-card">
+        <div class="modal-eyebrow">
+          <span class="eyebrow-pill alert-pill">CRUISE ANOMALY ALERT</span>
+          <span id="choice-year" class="mono gold-text">YEAR 2033.4</span>
+        </div>
+        <h2 id="choice-title" class="modal-title">Solar Particle Storm</h2>
+        <p id="choice-desc" class="modal-prose"></p>
+        <div id="choice-options" class="choice-list"></div>
+      </div>
+    </div>
+
+    <!-- ADVANCED ATMOSPHERIC GRAPHS MODAL -->
+    <div id="modal-graphs" class="modal-backdrop hidden">
+      <div class="modal-card graphs-card">
+        <div class="modal-header-row">
+          <div>
+            <div class="eyebrow-pill">URANUS TELEMETRY LAB</div>
+            <h2 class="modal-title">Advanced Atmospheric Graphs</h2>
+          </div>
+          <button id="btn-graphs-close" class="btn-secondary btn-sm">CLOSE</button>
+        </div>
+        <p id="graphs-status-note" class="modal-prose small-prose"></p>
+        <div id="graphs-grid" class="graphs-grid"></div>
+      </div>
+    </div>
+
+    <!-- GLOSSARY MODAL -->
+    <div id="modal-glossary" class="modal-backdrop hidden">
+      <div class="modal-card glossary-card">
+        <div class="modal-header-row">
+          <div>
+            <div class="eyebrow-pill">K-12 SPACE MISSION DICTIONARY</div>
+            <h2 class="modal-title">Mission Glossary</h2>
+          </div>
+          <button id="btn-glossary-close" class="btn-secondary btn-sm">CLOSE</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- MISSION COMPLETE / REPORT MODAL -->
+    <div id="modal-report" class="modal-backdrop hidden">
+      <div class="modal-card report-card">
+        <div class="modal-eyebrow">
+          <span class="eyebrow-pill">13-YEAR CAMPAIGN COMPLETE</span>
+          <span id="report-grade-pill" class="mono gold-text">GRADE: S</span>
+        </div>
+        <h2 id="report-title" class="modal-title">Uranus Flagship Triumph!</h2>
+        <p id="report-summary" class="modal-prose"></p>
+        <div id="report-stats" class="report-stats-grid"></div>
+        <div class="modal-actions report-actions">
+          <button id="btn-report-graphs" class="btn-secondary">VIEW ATMOSPHERIC GRAPHS</button>
+          <button id="btn-report-lab" class="btn-secondary">MANEUVER LAB</button>
+          <button id="btn-report-restart" class="btn-primary">NEW CAMPAIGN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

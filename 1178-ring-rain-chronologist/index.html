@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Ring Rain Chronologist</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(9, 17, 42, 0.78);
+      --bg-card: rgba(10, 18, 46, 0.94);
+      --border-glow: rgba(126, 232, 255, 0.34);
+      --border-gold: rgba(255, 217, 138, 0.55);
+      --cyan: #84f2ff;
+      --gold: #ffd98a;
+      --coral: #ff9a7b;
+      --text-main: #edf6ff;
+      --text-dim: #a5c0e4;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(12px, env(safe-area-inset-left));
+      --safe-right: max(12px, env(safe-area-inset-right));
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #040714;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD */
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* Keep clear of top-left host Play button */
+    }
+
+    .hud-panel {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .planet-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .planet-tab {
+      background: rgba(20, 34, 72, 0.72);
+      border: 1px solid rgba(132, 242, 255, 0.25);
+      color: var(--text-dim);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .planet-tab:hover:not(:disabled) {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .planet-tab.active {
+      background: rgba(54, 128, 178, 0.45);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 12px rgba(255, 217, 138, 0.28);
+    }
+
+    .planet-tab:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .lifespan-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 190px;
+    }
+
+    .lifespan-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+
+    .mono-val {
+      font-family: 'Space Mono', monospace;
+      color: var(--gold);
+      font-size: 13px;
+    }
+
+    .clock-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .clock-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6eeeff, #ffd98a);
+      box-shadow: 0 0 10px rgba(132, 242, 255, 0.7);
+      transition: width 0.15s linear;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .spectrometer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .spec-label {
+      color: var(--text-dim);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .spec-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: var(--cyan);
+    }
+
+    .spec-value.surge {
+      color: var(--coral);
+    }
+
+    .tool-btn {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(24, 46, 92, 0.85);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.96);
+    }
+
+    .tool-btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(74, 58, 22, 0.65);
+    }
+
+    /* BOTTOM HUD: BALANCE SCALE FULCRUM + SHEPHERD PULSE */
+    .hud-bottom {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .fulcrum-panel {
+      flex: 1 1 320px;
+      max-width: 500px;
+      padding: 10px 14px;
+    }
+
+    .fulcrum-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .fulcrum-status {
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .fulcrum-status.golden {
+      background: rgba(132, 242, 255, 0.18);
+      color: var(--gold);
+      border: 1px solid rgba(255, 217, 138, 0.5);
+    }
+
+    .fulcrum-status.eroding {
+      background: rgba(130, 120, 255, 0.22);
+      color: #b4beff;
+      border: 1px solid rgba(160, 170, 255, 0.5);
+    }
+
+    .fulcrum-status.overloaded {
+      background: rgba(255, 130, 95, 0.22);
+      color: #ffb08e;
+      border: 1px solid rgba(255, 145, 110, 0.55);
+    }
+
+    .fulcrum-track {
+      position: relative;
+      height: 16px;
+      border-radius: 99px;
+      background: linear-gradient(
+        90deg,
+        rgba(88, 92, 190, 0.45) 0%,
+        rgba(88, 92, 190, 0.45) 35%,
+        rgba(104, 232, 255, 0.35) 35%,
+        rgba(255, 217, 138, 0.45) 75%,
+        rgba(255, 128, 96, 0.48) 75%,
+        rgba(255, 128, 96, 0.48) 100%
+      );
+      border: 1px solid rgba(175, 230, 255, 0.28);
+      overflow: visible;
+    }
+
+    .golden-bracket {
+      position: absolute;
+      left: 35%;
+      width: 40%;
+      top: -2px;
+      bottom: -2px;
+      border-left: 2px solid var(--gold);
+      border-right: 2px solid var(--gold);
+      pointer-events: none;
+    }
+
+    .fulcrum-needle {
+      position: absolute;
+      top: 50%;
+      left: 54%;
+      width: 14px;
+      height: 14px;
+      background: #ffffff;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 12px var(--cyan);
+      transform: translate(-50%, -50%) rotate(45deg);
+      transition: left 0.08s linear;
+    }
+
+    .fulcrum-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .shepherd-btn {
+      pointer-events: auto;
+      position: relative;
+      overflow: hidden;
+      min-width: 158px;
+      min-height: 54px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-gold);
+      background: rgba(14, 30, 64, 0.85);
+      color: #fff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s, box-shadow 0.15s;
+    }
+
+    .shepherd-btn.ready {
+      box-shadow: 0 0 18px rgba(132, 242, 255, 0.45);
+      border-color: var(--cyan);
+    }
+
+    .shepherd-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    .shepherd-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(102, 232, 255, 0.25), rgba(255, 217, 138, 0.28));
+      pointer-events: none;
+      transition: width 0.1s linear;
+    }
+
+    .shepherd-label, .shepherd-sub {
+      position: relative;
+      z-index: 1;
+    }
+
+    .shepherd-sub {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--cyan);
+    }
+
+    /* TUTORIAL CALLOUT BANNER */
+    .tutorial-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--safe-bottom) + 84px);
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .tutorial-card {
+      pointer-events: auto;
+      max-width: 520px;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 11px 15px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 217, 138, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tutorial-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(255, 217, 138, 0.14);
+      border: 1px solid rgba(255, 217, 138, 0.4);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    .tutorial-text {
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    .tutorial-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* OVERLAYS & MODALS (TITLE, CONCEPT CARD, COMPLETE, OBSERVATORY, GAMEOVER) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 24, 0.56);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+    }
+
+    .title-overlay {
+      background: linear-gradient(180deg, rgba(4, 7, 20, 0.05) 0%, rgba(4, 7, 20, 0.35) 55%, rgba(4, 7, 20, 0.78) 100%);
+      backdrop-filter: none;
+      align-items: flex-end;
+      padding-bottom: clamp(22px, 5vh, 52px);
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      max-height: calc(100dvh - 36px);
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-glow);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.7), 0 0 32px rgba(132, 242, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-card {
+      text-align: center;
+      align-items: center;
+      max-width: 520px;
+      border-color: var(--border-gold);
+      background: rgba(8, 15, 38, 0.84);
+      backdrop-filter: blur(8px);
+    }
+
+    .game-title {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: 0.03em;
+      background: linear-gradient(135deg, #ffffff 10%, #8ef5ff 55%, #ffd98a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(132, 242, 255, 0.25);
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .term-box {
+      background: rgba(132, 242, 255, 0.08);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .term-box strong {
+      color: var(--cyan);
+    }
+
+    .stat-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--gold);
+      background: rgba(255, 217, 138, 0.1);
+      border: 1px solid rgba(255, 217, 138, 0.3);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #52d4f0, #ffd98a);
+      color: #07122b;
+      border: none;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 12px 24px;
+      min-height: 46px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(132, 242, 255, 0.35);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(165, 192, 228, 0.35);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    /* LIFESPAN COMPARISON CHART */
+    .chart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chart-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chart-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .chart-bar-bg {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .chart-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .chart-note {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .control-hint {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.45;
+    }
+
+    @media (max-width: 720px) {
+      .hud-top {
+        padding-left: 42px;
+        gap: 6px;
+      }
+      .hud-panel {
+        padding: 6px 9px;
+      }
+      .lifespan-box {
+        min-width: 145px;
+      }
+      .spectrometer {
+        gap: 8px;
+      }
+      .shepherd-btn {
+        min-width: 132px;
+        min-height: 48px;
+        font-size: 13px;
+      }
+      .tutorial-wrap {
+        bottom: calc(var(--safe-bottom) + 126px);
+      }
+      .modal-card {
+        padding: 18px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .ui-layer {
+        padding: 6px var(--safe-right) 6px var(--safe-left);
+      }
+      .hud-top {
+        flex-wrap: nowrap;
+        align-items: center;
+        padding-left: 42px;
+        gap: 6px;
+      }
+      .hud-panel {
+        padding: 4px 8px;
+      }
+      .planet-tab {
+        padding: 3px 7px;
+        min-height: 28px;
+        font-size: 11px;
+      }
+      .lifespan-header, .spec-value {
+        font-size: 11px;
+      }
+      .tool-btn {
+        min-width: 36px;
+        min-height: 36px;
+        padding: 0 8px;
+        font-size: 11px;
+      }
+      .fulcrum-panel {
+        padding: 5px 10px;
+        max-width: 380px;
+      }
+      .fulcrum-header, .fulcrum-ticks {
+        font-size: 10px;
+      }
+      .fulcrum-track {
+        height: 12px;
+      }
+      .shepherd-btn {
+        min-width: 120px;
+        min-height: 42px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      .tutorial-wrap {
+        bottom: calc(var(--safe-bottom) + 56px);
+      }
+      .tutorial-card {
+        padding: 8px 12px;
+        gap: 4px;
+        max-width: 460px;
+      }
+      .tutorial-text {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Ring Rain Chronologist orbital canvas"></canvas>
+
+  <!-- LIVE GAMEPLAY HUD -->
+  <div id="hud" class="ui-layer hidden">
+    <div class="hud-top">
+      <div class="hud-panel" style="display:flex; flex-direction:column; gap:6px;">
+        <div id="planet-tabs" class="planet-tabs" role="tablist" aria-label="Outer Gas Giants"></div>
+        <div class="lifespan-box">
+          <div class="lifespan-header">
+            <span id="planet-subtitle">SATURN • LIFESPAN CLOCK</span>
+            <span id="clock-value" class="mono-val">0 / 200 Myr</span>
+          </div>
+          <div class="clock-bar"><div id="clock-fill" class="clock-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-panel spectrometer">
+          <div class="spec-item">
+            <span class="spec-label">Ring Rain</span>
+            <span id="spec-rain" class="spec-value">10.0 t/s</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Score</span>
+            <span id="hud-score" class="spec-value" style="color:var(--gold)">0</span>
+          </div>
+        </div>
+        <button id="btn-timelapse" class="tool-btn" type="button" title="Toggle Cosmic Time-Lapse (T)">1x</button>
+        <button id="btn-chart" class="tool-btn" type="button" title="Observatory Lifespan Chart">Chart</button>
+        <button id="btn-pause" class="tool-btn" type="button" title="Pause (P)">Pause</button>
+        <button id="btn-mute" class="tool-btn" type="button" title="Toggle Audio (M)">Audio</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-panel fulcrum-panel">
+        <div class="fulcrum-header">
+          <span>RING MASS BALANCE FULCRUM</span>
+          <span id="fulcrum-status" class="fulcrum-status golden">GOLDEN WINDOW</span>
+        </div>
+        <div class="fulcrum-track">
+          <div class="golden-bracket"></div>
+          <div id="fulcrum-needle" class="fulcrum-needle"></div>
+        </div>
+        <div class="fulcrum-ticks">
+          <span>Eroding</span>
+          <span style="color:var(--gold); font-weight:700;">Golden Window (35–75%)</span>
+          <span>Overloaded</span>
+        </div>
+      </div>
+
+      <button id="btn-shepherd" class="shepherd-btn ready" type="button">
+        <div id="shepherd-fill" class="shepherd-fill"></div>
+        <span class="shepherd-label">Shepherd Pulse</span>
+        <span id="shepherd-sub" class="shepherd-sub">READY • SPACE</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE TUTORIAL CALLOUT -->
+  <div id="tutorial-wrap" class="tutorial-wrap hidden">
+    <div class="tutorial-card">
+      <div class="tutorial-top">
+        <span id="tutorial-badge" class="pill-badge">STEP 1 OF 4</span>
+        <button id="btn-skip-tutorial" class="secondary-btn" type="button" style="min-height:34px; padding:4px 10px; font-size:12px;">Skip</button>
+      </div>
+      <div id="tutorial-text" class="tutorial-text"></div>
+      <div class="tutorial-actions">
+        <span id="tutorial-hint" class="chart-note"></span>
+        <button id="btn-tutorial-next" class="primary-btn" type="button" style="min-height:38px; padding:8px 16px; font-size:14px;">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay-backdrop title-overlay">
+    <div class="modal-card title-card">
+      <span class="pill-badge">PLANETARY OBSERVATORY SIMULATION</span>
+      <h1 class="game-title">Ring Rain Chronologist</h1>
+      <p class="modal-body">
+        Saturn's dazzling rings are temporary cosmic jewels—raining tons of icy water along magnetic arcs every second.
+        Balance incoming ice moonlets against magnetic ring rain across the four outer gas giants!
+      </p>
+      <p id="title-controls-hint" class="control-hint"></p>
+      <button id="btn-start" class="primary-btn" type="button" style="width:100%; max-width:280px;">Begin Observation</button>
+    </div>
+  </div>
+
+  <!-- EDUCATIONAL CONCEPT EXPLANATION CARD -->
+  <div id="concept-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <span id="concept-badge" class="pill-badge">CONCEPT</span>
+      <h2 id="concept-title" class="modal-title"></h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div class="term-box">
+        <strong id="concept-term"></strong>: <span id="concept-term-def"></span>
+      </div>
+      <div id="concept-stat" class="stat-pill"></div>
+      <div class="btn-row">
+        <button id="btn-concept-ok" class="primary-btn" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLANET COMPLETE & OBSERVATORY LIFESPAN COMPARISON MODAL -->
+  <div id="observatory-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <span id="obs-badge" class="pill-badge">CHRONOLOGY RECORDED</span>
+      <h2 id="obs-title" class="modal-title">Planetary Ring Lifespans</h2>
+      <p id="obs-summary" class="modal-body"></p>
+      <div id="obs-chart" class="chart-list"></div>
+      <div class="btn-row">
+        <button id="btn-obs-secondary" class="secondary-btn" type="button">Close</button>
+        <button id="btn-obs-primary" class="primary-btn" type="button">Next Giant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / RING DISSOLVED MODAL -->
+  <div id="gameover-modal" class="overlay-backdrop hidden">
+    <div class="modal-card" style="text-align:center; align-items:center;">
+      <span class="pill-badge" style="color:var(--coral); border-color:rgba(255,154,123,0.45);">RING DISSOLVED</span>
+      <h2 class="modal-title">The Rings Faded Into Ring Rain</h2>
+      <p id="gameover-body" class="modal-body"></p>
+      <div id="gameover-stats" class="stat-pill" style="width:100%;"></div>
+      <button id="btn-retry" class="primary-btn" type="button" style="width:100%; max-width:240px;">Restart Chronology</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
