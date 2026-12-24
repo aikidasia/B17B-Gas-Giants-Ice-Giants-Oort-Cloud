@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Grand Tour: Voyager 1977</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b1026;
+      --bg-panel: rgba(15, 22, 49, 0.90);
+      --bg-panel-solid: #121a3a;
+      --gold: #f4b942;
+      --gold-dim: rgba(244, 185, 66, 0.35);
+      --amber: #e07a5f;
+      --cream: #f4f1de;
+      --muted: #a6b2d4;
+      --teal: #5ec2c6;
+      --green: #72d687;
+      --danger: #f25f5c;
+      --border: rgba(244, 185, 66, 0.42);
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--cream);
+      font-family: var(--font-display);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-screen UI overlay container */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==================== TITLE OVERLAY ==================== */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(11, 16, 38, 0.35), rgba(11, 16, 38, 0.72));
+      pointer-events: auto;
+    }
+
+    .poster-card {
+      position: relative;
+      width: min(560px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(18, 26, 58, 0.94) 0%, rgba(11, 16, 38, 0.97) 100%);
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 26px 28px 24px;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 5px rgba(244, 185, 66, 0.12);
+    }
+
+    .poster-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      background: rgba(244, 185, 66, 0.1);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .poster-emblem {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 0 18px rgba(244, 185, 66, 0.45));
+      animation: spinSlow 28s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .poster-title {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--cream);
+      text-transform: uppercase;
+      text-shadow: 0 3px 0 rgba(224, 122, 95, 0.55);
+    }
+
+    .poster-subtitle {
+      margin: 6px 0 14px;
+      font-family: var(--font-mono);
+      font-size: clamp(13px, 2vw, 15px);
+      letter-spacing: 2.5px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .poster-hook {
+      margin: 0 auto 20px;
+      max-width: 460px;
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.5;
+      color: var(--cream);
+      opacity: 0.94;
+    }
+
+    .poster-planets-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .poster-planets-strip span.arrow {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 28px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #0b1026;
+      background: linear-gradient(180deg, #f9cb60 0%, #f4b942 65%, #e39b2d 100%);
+      border: 2px solid #fff3c4;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(244, 185, 66, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(244, 185, 66, 0.5);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 14px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: rgba(244, 185, 66, 0.12);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(244, 185, 66, 0.24);
+      border-color: var(--gold);
+    }
+
+    .btn-secondary.active {
+      background: var(--gold);
+      color: #0b1026;
+      border-color: #fff3c4;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #eb8c72 0%, #e07a5f 100%);
+      color: #0b1026;
+      border: 1px solid #ffd5c7;
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #74d4d8 0%, #5ec2c6 100%);
+      color: #0b1026;
+      border: 1px solid #d4f8fa;
+    }
+
+    /* ==================== TOP TELEMETRY BAR ==================== */
+    #top-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-cell {
+      display: flex;
+      flex-direction: column;
+      min-width: 72px;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cream);
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cream);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--gold);
+      background: rgba(244, 185, 66, 0.18);
+    }
+
+    .icon-btn.active {
+      background: var(--gold);
+      color: #0b1026;
+    }
+
+    /* ==================== MISSION PROGRESS PILLS ==================== */
+    #top-hud-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    #mission-banner {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(11, 16, 38, 0.86);
+      border: 1px solid rgba(244, 185, 66, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+    }
+
+    .leg-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+
+    .leg-pill.done {
+      color: #0b1026;
+      background: var(--green);
+      font-weight: 700;
+    }
+
+    .leg-pill.current {
+      color: var(--gold);
+      border-color: var(--gold);
+      background: rgba(244, 185, 66, 0.14);
+      font-weight: 700;
+    }
+
+    /* ==================== TOAST BANNER ==================== */
+    #toast-container {
+      position: fixed;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: min(440px, 90vw);
+    }
+
+    .toast {
+      background: rgba(15, 22, 49, 0.94);
+      border: 1.5px solid var(--gold);
+      color: var(--cream);
+      padding: 6px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      animation: toastIn 0.2s ease-out;
+    }
+
+    .toast.toast-teal { border-color: var(--teal); color: #dffcfc; }
+    .toast.toast-danger { border-color: var(--danger); color: #ffd4d3; }
+    .toast.toast-green { border-color: var(--green); color: #dcffe4; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== BOTTOM MISSION CONTROL DECK ==================== */
+    #bottom-deck-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #deck-mobile-tabs {
+      display: none;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    #bottom-deck {
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 1fr;
+      gap: 10px;
+      width: 100%;
+      align-items: stretch;
+    }
+
+    .deck-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+    }
+
+    .deck-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(244, 185, 66, 0.2);
+      padding-bottom: 5px;
+    }
+
+    .deck-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .deck-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(244, 185, 66, 0.16);
+      color: var(--cream);
+    }
+
+    .deck-badge.ok { background: rgba(114, 214, 135, 0.22); color: var(--green); }
+    .deck-badge.warn { background: rgba(242, 95, 92, 0.25); color: #ff9c9a; }
+
+    /* Sliders */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .slider-row label {
+      min-width: 66px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--gold);
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      min-width: 56px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn-row > button {
+      flex: 1;
+      min-height: 38px;
+      font-size: 13px;
+      padding: 6px 10px;
+    }
+
+    /* Speed strip */
+    .speed-row {
+      display: flex;
+      gap: 4px;
+    }
+
+    .speed-btn {
+      flex: 1;
+      min-height: 34px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(244, 185, 66, 0.25);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .speed-btn.active {
+      background: var(--gold);
+      color: #0b1026;
+      border-color: #fff3c4;
+    }
+
+    /* RTG Power switches */
+    .meter-bar {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(244, 185, 66, 0.25);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, var(--teal), var(--gold));
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .meter-fill.overload {
+      background: linear-gradient(90deg, var(--amber), var(--danger));
+    }
+
+    .meter-fill.tape {
+      background: linear-gradient(90deg, var(--gold), var(--amber));
+    }
+
+    .power-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .power-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 38px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(166, 178, 212, 0.3);
+      background: rgba(11, 16, 38, 0.65);
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.12s ease;
+    }
+
+    .power-switch.on {
+      background: rgba(244, 185, 66, 0.2);
+      border-color: var(--gold);
+      color: var(--cream);
+    }
+
+    .power-switch.brownout {
+      border-color: var(--danger);
+      background: rgba(242, 95, 92, 0.2);
+      color: #ffb8b6;
+    }
+
+    .power-switch .watt {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .dsn-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .dsn-info strong {
+      color: var(--teal);
+    }
+
+    /* ==================== EDUCATIONAL WIZARD / MODAL ==================== */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(7, 10, 24, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, #162048 0%, #0d132e 100%);
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--teal);
+      border: 1px solid rgba(94, 194, 198, 0.45);
+      background: rgba(94, 194, 198, 0.12);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: clamp(20px, 3.2vw, 26px);
+      color: var(--gold);
+      line-height: 1.15;
+    }
+
+    .modal-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--cream);
+    }
+
+    .glossary-box {
+      background: rgba(244, 185, 66, 0.09);
+      border-left: 3px solid var(--gold);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--cream);
+    }
+
+    .glossary-box strong {
+      color: var(--gold);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .realworld-box {
+      background: rgba(94, 194, 198, 0.1);
+      border-left: 3px solid var(--teal);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #dffcfc;
+    }
+
+    .realworld-box strong {
+      color: var(--teal);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .step-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(244, 185, 66, 0.25);
+    }
+
+    .step-dot.active {
+      background: var(--gold);
+      transform: scale(1.2);
+    }
+
+    /* ==================== VICTORY OVERLAY ==================== */
+    #victory-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: radial-gradient(circle at 50% 40%, rgba(20, 29, 64, 0.86), rgba(8, 12, 28, 0.96));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+
+    .v-stat {
+      background: rgba(244, 185, 66, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    .v-stat .k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .v-stat .v {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    /* ==================== INLINE ONBOARDING TUTORIAL BAR ==================== */
+    #onboarding-bar {
+      align-self: center;
+      margin-top: 8px;
+      width: min(620px, 92vw);
+      background: linear-gradient(165deg, rgba(22, 32, 72, 0.96) 0%, rgba(13, 19, 46, 0.97) 100%);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ob-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ob-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1.2px;
+      color: var(--teal);
+      text-transform: uppercase;
+    }
+
+    .ob-title {
+      margin: 0;
+      font-size: 16px;
+      color: var(--gold);
+    }
+
+    .ob-body {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--cream);
+    }
+
+    .ob-glossary {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #dffcfc;
+      background: rgba(94, 194, 198, 0.1);
+      border-left: 3px solid var(--teal);
+      padding: 5px 8px;
+      border-radius: 4px;
+    }
+
+    .ob-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* ==================== RESPONSIVE BREAKPOINTS ==================== */
+    @media (max-width: 920px) {
+      #bottom-deck {
+        grid-template-columns: 1fr 1fr;
+      }
+      #card-dsn {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-height: 500px) {
+      .poster-card {
+        padding: 12px 18px 14px;
+        width: min(560px, 94vw);
+      }
+      .poster-emblem {
+        width: 44px;
+        height: 44px;
+        margin-bottom: 4px;
+      }
+      .poster-badge {
+        margin-bottom: 4px;
+        font-size: 10px;
+        padding: 2px 8px;
+      }
+      .poster-title {
+        font-size: 24px;
+      }
+      .poster-subtitle {
+        margin: 3px 0 6px;
+        font-size: 11px;
+      }
+      .poster-hook {
+        font-size: 13px;
+        line-height: 1.35;
+        margin-bottom: 10px;
+      }
+      .poster-planets-strip {
+        display: none;
+      }
+      .btn-primary {
+        min-height: 44px;
+        padding: 8px 22px;
+        font-size: 16px;
+      }
+      #onboarding-bar {
+        padding: 5px 10px;
+        gap: 3px;
+        margin-top: 4px;
+      }
+      .ob-title { font-size: 13px; }
+      .ob-body, .ob-glossary { display: none; }
+    }
+
+    @media (max-width: 640px), (max-height: 440px) {
+      #ui-layer {
+        padding:
+          max(6px, env(safe-area-inset-top))
+          max(8px, env(safe-area-inset-right))
+          max(6px, env(safe-area-inset-bottom))
+          max(8px, env(safe-area-inset-left));
+      }
+      .telemetry-strip {
+        padding: 5px 10px;
+        gap: 4px 10px;
+      }
+      .stat-cell { min-width: 56px; }
+      .stat-value { font-size: 12px; }
+      .icon-btn { min-width: 38px; min-height: 38px; padding: 0 8px; }
+      #mission-banner { display: none; }
+      #deck-mobile-tabs {
+        display: flex;
+      }
+      #deck-mobile-tabs button {
+        min-height: 30px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      #bottom-deck {
+        display: block;
+      }
+      .deck-card {
+        display: none;
+        padding: 6px 10px;
+        gap: 4px;
+      }
+      .deck-card.mobile-active {
+        display: flex;
+      }
+      .slider-row input[type="range"] { height: 18px; }
+      .btn-row > button { min-height: 32px; padding: 4px 8px; font-size: 12px; }
+      .speed-btn { min-height: 28px; font-size: 11px; }
+      .icon-btn .btn-txt { display: none; }
+    }
+
+    @media (max-height: 440px) {
+      #onboarding-bar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="poster-card">
+      <div class="poster-badge">NASA / JPL · 1977–1989 GRAND TOUR</div>
+      <img class="poster-emblem" src="assets/sprites/golden_record.png" alt="Golden Record Emblem">
+      <h1 class="poster-title">Grand Tour: Voyager 1977</h1>
+      <div class="poster-subtitle">Once-in-176-Years Planetary Alignment</div>
+      <p class="poster-hook">
+        Steer Voyager 2 through a rare cosmic alignment of Jupiter, Saturn, Uranus, and Neptune—slingshotting across the outer solar system in 12 years instead of 30 while carrying the Golden Record into interstellar space.
+      </p>
+      <div class="poster-planets-strip">
+        <span>EARTH '77</span><span class="arrow">→</span>
+        <span>JUPITER '79</span><span class="arrow">→</span>
+        <span>SATURN '81</span><span class="arrow">→</span>
+        <span>URANUS '86</span><span class="arrow">→</span>
+        <span>NEPTUNE '89</span><span class="arrow">→</span>
+        <span>INTERSTELLAR</span>
+      </div>
+      <button id="btn-launch-mission" class="btn-primary" disabled>Launch Mission</button>
+    </div>
+  </div>
+
+  <!-- MAIN HUD LAYER -->
+  <div id="ui-layer" class="hidden">
+    <div id="top-hud-wrap">
+      <div id="top-bar">
+        <div class="telemetry-strip interactive">
+          <div class="stat-cell">
+            <span class="stat-label">Mission Date</span>
+            <span class="stat-value" id="hud-date">AUG 1977</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Distance</span>
+            <span class="stat-value" id="hud-au">1.00 AU</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Speed</span>
+            <span class="stat-value" id="hud-speed">11.2 km/s</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Science</span>
+            <span class="stat-value" id="hud-score">0 PTS</span>
+          </div>
+        </div>
+
+        <div class="top-actions interactive">
+          <button id="btn-cam-mode" class="icon-btn" title="Toggle Camera View">◎ <span class="btn-txt">Overview</span></button>
+          <button id="btn-guide" class="icon-btn" title="Mission Field Guide">? <span class="btn-txt">Guide</span></button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Audio">SFX</button>
+          <button id="btn-reset" class="icon-btn" title="Restart Mission">↺</button>
+        </div>
+      </div>
+
+      <div id="mission-banner" class="interactive">
+        <span class="leg-pill done" id="pill-earth">1977 EARTH</span>
+        <span class="leg-pill current" id="pill-jupiter">JUPITER</span>
+        <span class="leg-pill" id="pill-saturn">SATURN</span>
+        <span class="leg-pill" id="pill-uranus">URANUS</span>
+        <span class="leg-pill" id="pill-neptune">NEPTUNE</span>
+        <span class="leg-pill" id="pill-interstellar">INTERSTELLAR</span>
+      </div>
+
+      <div id="onboarding-bar" class="interactive hidden">
+        <div class="ob-top">
+          <span class="ob-tag" id="ob-tag">STEP 1 OF 3 · MISSION BRIEFING</span>
+          <button id="btn-ob-skip" class="btn-secondary" style="min-height:28px; padding:2px 10px; font-size:11px;">Skip</button>
+        </div>
+        <h3 class="ob-title" id="ob-title">The Once-in-176-Years Alignment</h3>
+        <p class="ob-body" id="ob-body"></p>
+        <div class="ob-glossary" id="ob-glossary"></div>
+        <div class="ob-actions">
+          <div class="step-dots" id="ob-dots"></div>
+          <button id="btn-ob-next" class="btn-secondary active" style="min-height:34px; padding:4px 14px; font-size:13px;">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bottom-deck-wrap">
+      <div id="deck-mobile-tabs" class="interactive">
+        <button class="btn-secondary active" data-tab="card-nav">Nav &amp; Time</button>
+        <button class="btn-secondary" data-tab="card-rtg">RTG Power</button>
+        <button class="btn-secondary" data-tab="card-dsn">Tape &amp; DSN</button>
+      </div>
+
+      <div id="bottom-deck">
+        <!-- 1. NAVIGATION & TIME WARP -->
+        <div class="deck-card interactive mobile-active" id="card-nav">
+          <div class="deck-header">
+            <span class="deck-title" id="nav-card-title">Launch Trajectory</span>
+            <span class="deck-badge" id="nav-lock-badge">AIM FOR JUPITER</span>
+          </div>
+          <div class="slider-row">
+            <label for="slider-angle">Angle</label>
+            <input id="slider-angle" type="range" min="-180" max="180" step="0.5" value="0">
+            <span class="slider-val" id="val-angle">0.0°</span>
+          </div>
+          <div class="slider-row">
+            <label for="slider-thrust">Thrust</label>
+            <input id="slider-thrust" type="range" min="40" max="160" step="1" value="100">
+            <span class="slider-val" id="val-thrust">100%</span>
+          </div>
+          <div class="btn-row">
+            <button id="btn-execute-burn" class="btn-secondary btn-amber">Launch Voyager</button>
+            <button id="btn-auto-aim" class="btn-secondary" title="Compute optimal JPL trajectory">◎ JPL Aim</button>
+          </div>
+          <div class="speed-row">
+            <button class="speed-btn" data-speed="0">II</button>
+            <button class="speed-btn active" data-speed="1">1x</button>
+            <button class="speed-btn" data-speed="5">5x</button>
+            <button class="speed-btn" data-speed="20">20x</button>
+            <button class="speed-btn" data-speed="100">100x</button>
+          </div>
+        </div>
+
+        <!-- 2. RTG POWER BUDGET -->
+        <div class="deck-card interactive" id="card-rtg">
+          <div class="deck-header">
+            <span class="deck-title">RTG Nuclear Power</span>
+            <span class="deck-badge ok" id="rtg-status-badge">330 / 470 W</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill" id="rtg-meter-fill"></div>
+          </div>
+          <div class="power-grid">
+            <button class="power-switch on" id="sw-cameras" data-sys="cameras">
+              <span>Cameras</span><span class="watt">120W</span>
+            </button>
+            <button class="power-switch on" id="sw-science" data-sys="science">
+              <span>Science</span><span class="watt">100W</span>
+            </button>
+            <button class="power-switch" id="sw-transmitter" data-sys="transmitter">
+              <span>Radio Tx</span><span class="watt">140W</span>
+            </button>
+            <button class="power-switch" id="sw-heater" data-sys="heater">
+              <span>Heater</span><span class="watt">90W</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. 8-TRACK TAPE RECORDER & DSN LIGHT DELAY -->
+        <div class="deck-card interactive" id="card-dsn">
+          <div class="deck-header">
+            <span class="deck-title">8-Track Tape &amp; DSN</span>
+            <span class="deck-badge" id="tape-badge">0% FULL</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill tape" id="tape-meter-fill" style="width:0%"></div>
+          </div>
+          <div class="dsn-info">
+            <span>Light Delay: <strong id="hud-light-delay">8m 20s</strong></span>
+            <span id="hud-dsn-state">STANDBY</span>
+          </div>
+          <div class="btn-row">
+            <button id="btn-transmit" class="btn-secondary btn-teal">Playback to Earth (DSN)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toast-container"></div>
+
+  <!-- EDUCATIONAL WIZARD / TUTORIAL MODAL -->
+  <div id="modal-backdrop" class="hidden">
+    <div class="modal-card">
+      <div class="modal-tag" id="modal-tag">MISSION BRIEFING</div>
+      <h2 class="modal-title" id="modal-title">Welcome, Mission Director</h2>
+      <p class="modal-body" id="modal-body"></p>
+      <div class="glossary-box" id="modal-glossary-box">
+        <strong id="modal-glossary-term">PLAIN-ENGLISH DEFINITION</strong>
+        <span id="modal-glossary-text"></span>
+      </div>
+      <div class="realworld-box" id="modal-realworld-box">
+        <strong>REAL-WORLD NASA CONNECTION</strong>
+        <span id="modal-realworld-text"></span>
+      </div>
+      <div class="modal-footer">
+        <div class="step-dots" id="modal-dots"></div>
+        <div class="btn-row" style="flex:0 0 auto;">
+          <button id="btn-modal-prev" class="btn-secondary hidden">Back</button>
+          <button id="btn-modal-next" class="btn-primary" style="min-height:42px; font-size:15px; padding:8px 20px;">Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY / INTERSTELLAR CELEBRATION OVERLAY -->
+  <div id="victory-overlay" class="hidden">
+    <div class="poster-card">
+      <div class="poster-badge">GRAND TOUR COMPLETE · INTERSTELLAR SPACE</div>
+      <img class="poster-emblem" src="assets/sprites/golden_record.png" alt="Golden Record">
+      <h2 class="poster-title" style="font-size:clamp(24px,4vw,36px);">Voyager 2 Reaches the Stars!</h2>
+      <p class="poster-hook" id="victory-summary">
+        All four outer gas and ice giants visited in just 12 years! Carrying the Golden Record of Earth's music, languages, and science, Voyager 2 sails onward into interstellar space.
+      </p>
+      <div class="victory-stats">
+        <div class="v-stat"><div class="k">Science Score</div><div class="v" id="v-score">0</div></div>
+        <div class="v-stat"><div class="k">Peak Speed</div><div class="v" id="v-speed">0 km/s</div></div>
+        <div class="v-stat"><div class="k">Gravity Assists</div><div class="v" id="v-assists">4 / 4</div></div>
+        <div class="v-stat"><div class="k">Mission Duration</div><div class="v" id="v-years">12.0 yrs</div></div>
+      </div>
+      <div class="btn-row" style="justify-content:center;">
+        <button id="btn-play-again" class="btn-primary">Fly Another Grand Tour</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

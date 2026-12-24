@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Neptune's Stolen Moon — Triton Orbital Sim</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cobalt-deep: #0B1538;
+      --cobalt-mid: #13295E;
+      --cobalt-panel: rgba(11, 21, 56, 0.88);
+      --cobalt-card: rgba(19, 41, 94, 0.85);
+      --pink-frost: #F4B8D4;
+      --pink-bright: #FFD1E8;
+      --cyan-glow: #38E8FF;
+      --cyan-soft: rgba(56, 232, 255, 0.22);
+      --text-main: #F3F8FF;
+      --text-muted: #B6C9E8;
+      --warn-amber: #FFC46B;
+      --danger-rose: #FF6B9D;
+      --safe-top: max(14px, env(safe-area-inset-top));
+      --safe-bottom: max(14px, env(safe-area-inset-bottom));
+      --safe-left: max(14px, env(safe-area-inset-left));
+      --safe-right: max(14px, env(safe-area-inset-right));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--cobalt-deep);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(11, 21, 56, 0.32) 0%, rgba(11, 21, 56, 0.84) 78%);
+      pointer-events: auto;
+      transition: opacity 0.35s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(155deg, rgba(11, 21, 56, 0.92), rgba(19, 41, 94, 0.88));
+      border: 1.5px solid rgba(56, 232, 255, 0.55);
+      border-radius: 18px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 232, 255, 0.16);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan-glow);
+      background: rgba(56, 232, 255, 0.12);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    .title-main {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      font-weight: 700;
+      color: var(--pink-bright);
+      text-shadow: 0 0 22px rgba(244, 184, 212, 0.45), 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .title-sub {
+      margin: 0 auto 18px;
+      max-width: 460px;
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 13px;
+      color: var(--text-main);
+      background: rgba(11, 21, 56, 0.72);
+      border: 1px solid rgba(244, 184, 212, 0.35);
+      border-radius: 10px;
+      padding: 6px 11px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      min-width: 170px;
+      padding: 12px 26px;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #07112B;
+      background: linear-gradient(135deg, var(--cyan-glow), var(--pink-bright));
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(56, 232, 255, 0.38);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+      box-shadow: 0 8px 28px rgba(56, 232, 255, 0.52);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(19, 41, 94, 0.88);
+      border: 1px solid rgba(56, 232, 255, 0.45);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(29, 60, 130, 0.94);
+      border-color: var(--cyan-glow);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary.active {
+      background: rgba(56, 232, 255, 0.24);
+      border-color: var(--cyan-glow);
+      color: var(--cyan-glow);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding-left: 52px; /* Leave top-left clear for host Play menu */
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--cobalt-panel);
+      border: 1px solid rgba(56, 232, 255, 0.38);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+
+    .hud-pill .label {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .hud-pill .val-cyan { color: var(--cyan-glow); }
+    .hud-pill .val-pink { color: var(--pink-bright); }
+
+    .phase-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--cobalt-panel);
+      border: 1px solid rgba(244, 184, 212, 0.32);
+      border-radius: 12px;
+      padding: 4px;
+      backdrop-filter: blur(6px);
+    }
+
+    .phase-tab {
+      min-height: 36px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .phase-tab.active {
+      color: #081332;
+      background: linear-gradient(135deg, var(--pink-bright), var(--cyan-glow));
+    }
+
+    .phase-tab:not(.active):hover {
+      color: var(--text-main);
+      background: rgba(56, 232, 255, 0.12);
+    }
+
+    /* Objective Banner */
+    #objective-bar {
+      align-self: center;
+      margin-top: 6px;
+      max-width: 680px;
+      background: rgba(11, 21, 56, 0.84);
+      border: 1px solid rgba(244, 184, 212, 0.4);
+      border-radius: 12px;
+      padding: 7px 14px;
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--pink-bright);
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    #objective-bar strong {
+      color: var(--cyan-glow);
+    }
+
+    /* Bottom Controls Area */
+    #bottom-hud {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .control-panel {
+      background: var(--cobalt-panel);
+      border: 1px solid rgba(56, 232, 255, 0.42);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 164px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .slider-head strong {
+      color: var(--cyan-glow);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(244, 184, 212, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--cyan-glow);
+      border: 2px solid #0B1538;
+      box-shadow: 0 0 10px rgba(56, 232, 255, 0.8);
+      cursor: pointer;
+    }
+
+    /* Surface meters */
+    .meter-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 128px;
+    }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(56, 232, 255, 0.25);
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .meter-fill.cyan { background: linear-gradient(90deg, #22B8FF, #38E8FF); }
+    .meter-fill.pink { background: linear-gradient(90deg, #E27CB1, #FFD1E8); }
+
+    /* Touch Boost Button (Phase 2) */
+    #btn-ion-boost {
+      min-width: 96px;
+      min-height: 60px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      border: 2px solid var(--cyan-glow);
+      background: linear-gradient(155deg, rgba(19, 41, 94, 0.92), rgba(56, 232, 255, 0.28));
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 20px rgba(56, 232, 255, 0.35);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    #btn-ion-boost.boosting {
+      background: linear-gradient(135deg, var(--cyan-glow), var(--pink-bright));
+      color: #081332;
+      transform: scale(0.96);
+    }
+
+    /* Educational / Tutorial Modal */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(6, 12, 34, 0.72);
+      backdrop-filter: blur(5px);
+      pointer-events: auto;
+    }
+
+    #modal-backdrop.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .modal-box {
+      max-width: 560px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(11, 21, 56, 0.97), rgba(19, 41, 94, 0.95));
+      border: 1.5px solid rgba(56, 232, 255, 0.6);
+      border-radius: 18px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75), 0 0 30px rgba(56, 232, 255, 0.18);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan-glow);
+      background: rgba(56, 232, 255, 0.14);
+      border: 1px solid rgba(56, 232, 255, 0.38);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: clamp(20px, 3.2vw, 26px);
+      line-height: 1.2;
+      color: var(--pink-bright);
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-main);
+      margin-bottom: 14px;
+    }
+
+    .modal-body p {
+      margin: 0 0 10px;
+    }
+
+    .term-callout {
+      background: rgba(56, 232, 255, 0.1);
+      border-left: 3px solid var(--cyan-glow);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .term-callout strong {
+      color: var(--cyan-glow);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Lab / Field Guide Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 10px 0;
+    }
+
+    .info-card {
+      background: rgba(11, 21, 56, 0.8);
+      border: 1px solid rgba(244, 184, 212, 0.32);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .info-card.unlocked {
+      border-color: rgba(56, 232, 255, 0.55);
+    }
+
+    .info-card h4 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--pink-bright);
+    }
+
+    .info-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    /* Toast Notification */
+    #toast-banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 45;
+      background: linear-gradient(135deg, rgba(11, 21, 56, 0.95), rgba(19, 41, 94, 0.95));
+      border: 1.5px solid var(--cyan-glow);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive adjustments for narrow / mobile viewports */
+    @media (max-width: 760px) {
+      #top-hud {
+        flex-wrap: wrap;
+        padding-left: 46px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 5px 8px;
+        font-size: 13px;
+      }
+      .phase-tab {
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      #objective-bar {
+        font-size: 13px;
+        padding: 6px 10px;
+      }
+      .control-panel {
+        padding: 9px 10px;
+        gap: 8px;
+      }
+      .slider-field {
+        min-width: 118px;
+        flex: 1 1 118px;
+      }
+      .btn-primary {
+        min-width: 132px;
+        font-size: 15px;
+        padding: 10px 16px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .title-card {
+        padding: 16px 18px;
+      }
+      .title-pills {
+        display: none;
+      }
+      #objective-bar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay (sits over live animated orbital simulation) -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Astronomy Orbital Sim • K–12 Mission</div>
+      <h1 class="title-main">Neptune's Stolen Moon</h1>
+      <p class="title-sub">
+        Trace how Neptune stole <strong>Triton</strong> from the icy Kuiper Belt into a backwards orbit,
+        pilot a probe over erupting nitrogen geysers, and project Triton's slow inward tidal doom.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">1. Binary Capture Lab</span>
+        <span class="title-pill">2. Cantaloupe Crust Probe</span>
+        <span class="title-pill">3. Tidal Decay &amp; Upgrades</span>
+      </div>
+      <button id="btn-start-mission" class="btn-primary" type="button">Begin Mission</button>
+    </div>
+  </div>
+
+  <!-- In-Game HUD Overlay -->
+  <div id="ui-root" class="hidden">
+    <div style="display: flex; flex-direction: column; width: 100%;">
+      <div id="top-hud">
+        <div class="hud-group interactive">
+          <div class="phase-tabs" role="tablist" aria-label="Mission Phases">
+            <button class="phase-tab active" data-phase="capture" type="button">1. Capture</button>
+            <button class="phase-tab" data-phase="surface" type="button">2. Crust</button>
+            <button class="phase-tab" data-phase="tidal" type="button">3. Tidal Doom</button>
+          </div>
+        </div>
+
+        <div class="hud-group interactive">
+          <div class="hud-pill" title="Research Data for Lab Upgrades">
+            <span class="label">Data</span>
+            <span id="hud-data" class="val-cyan">0</span>
+          </div>
+          <div class="hud-pill" title="Astrophysics Score">
+            <span class="label">Score</span>
+            <span id="hud-score" class="val-pink">0</span>
+          </div>
+          <div class="hud-pill" title="Historical Chapters Unlocked">
+            <span class="label">Chapters</span>
+            <span id="hud-chapters" class="val-cyan">0/5</span>
+          </div>
+          <button id="btn-lab" class="btn-secondary" type="button">Lab</button>
+          <button id="btn-guide" class="btn-secondary" type="button">Guide</button>
+          <button id="btn-mute" class="btn-secondary" type="button" aria-label="Toggle Sound">SFX On</button>
+        </div>
+      </div>
+
+      <div id="objective-bar"></div>
+    </div>
+
+    <div id="bottom-hud">
+      <!-- Phase 1: Capture Controls -->
+      <div id="controls-capture" class="control-panel interactive hidden">
+        <div class="slider-field">
+          <div class="slider-head">
+            <span>Approach Angle</span>
+            <strong id="val-angle">-32°</strong>
+          </div>
+          <input id="slider-angle" type="range" min="-55" max="55" step="1" value="-32">
+        </div>
+        <div class="slider-field">
+          <div class="slider-head">
+            <span>Entry Speed</span>
+            <strong id="val-speed">248 km/s*</strong>
+          </div>
+          <input id="slider-speed" type="range" min="150" max="310" step="2" value="248">
+        </div>
+        <button id="btn-launch-binary" class="btn-primary" type="button">Launch Binary</button>
+        <button id="btn-reset-capture" class="btn-secondary" type="button">Reset</button>
+        <button id="btn-sweet-spot" class="btn-secondary" type="button">Hint</button>
+      </div>
+
+      <!-- Phase 2: Surface Probe Controls & Meters -->
+      <div id="controls-surface" class="control-panel interactive hidden">
+        <div class="meter-wrap">
+          <div class="meter-label">
+            <span>Hull</span>
+            <span id="val-hull">100%</span>
+          </div>
+          <div class="meter-track"><div id="bar-hull" class="meter-fill pink" style="width: 100%"></div></div>
+        </div>
+        <div class="meter-wrap">
+          <div class="meter-label">
+            <span>Ion Energy</span>
+            <span id="val-energy">100%</span>
+          </div>
+          <div class="meter-track"><div id="bar-energy" class="meter-fill cyan" style="width: 100%"></div></div>
+        </div>
+        <div class="hud-pill" style="padding: 5px 10px;">
+          <span class="label">Streaks</span>
+          <span id="val-streaks" class="val-cyan">0/5</span>
+        </div>
+        <span id="surface-controls-hint" style="font-size: 13px; color: var(--text-muted);">WASD/Arrows • SPACE Boost</span>
+      </div>
+
+      <button id="btn-ion-boost" class="interactive hidden" type="button">ION BOOST</button>
+
+      <!-- Phase 3: Tidal Decay Controls -->
+      <div id="controls-tidal" class="control-panel interactive hidden">
+        <div class="slider-field">
+          <div class="slider-head">
+            <span>Tidal Drag</span>
+            <strong id="val-drag">1.0×</strong>
+          </div>
+          <input id="slider-drag" type="range" min="0.4" max="2.6" step="0.1" value="1.0">
+        </div>
+        <div class="slider-field">
+          <div class="slider-head">
+            <span>Time Scale</span>
+            <strong id="val-timescale">1.0×</strong>
+          </div>
+          <input id="slider-timescale" type="range" min="0.5" max="4.0" step="0.5" value="1.0">
+        </div>
+        <button id="btn-tidal-play" class="btn-primary" type="button">Run Projection</button>
+        <button id="btn-tidal-reset" class="btn-secondary" type="button">Reset Orbit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner"></div>
+
+  <!-- Educational / Tutorial / Lab / Field Guide Modal -->
+  <div id="modal-backdrop" class="hidden">
+    <div id="modal-box" class="modal-box"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

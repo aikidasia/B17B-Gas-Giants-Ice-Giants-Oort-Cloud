@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Uranus: Tilted Seasons</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #07111e;
+      --panel-bg: rgba(9, 24, 40, 0.84);
+      --panel-bg-strong: rgba(8, 21, 36, 0.94);
+      --border-cyan: rgba(126, 232, 242, 0.32);
+      --border-strong: rgba(126, 232, 242, 0.68);
+      --cyan-pale: #b6f5f9;
+      --aqua: #5eead4;
+      --teal: #2dd4bf;
+      --gold: #fcd34d;
+      --gold-soft: rgba(252, 211, 77, 0.22);
+      --text-main: #ecfeff;
+      --text-muted: #99cbd4;
+      --shadow-card: 0 10px 30px rgba(2, 8, 18, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(10, 32, 52, 0.35), rgba(4, 11, 22, 0.78));
+      pointer-events: auto;
+      transition: opacity 0.35s ease;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      background: rgba(8, 22, 38, 0.88);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 28px 28px 26px;
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 36px rgba(94, 234, 212, 0.14);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(252, 211, 77, 0.5);
+      background: rgba(252, 211, 77, 0.12);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      margin: 0 0 8px;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      color: var(--cyan-pale);
+      text-shadow: 0 2px 16px rgba(94, 234, 212, 0.35);
+    }
+
+    .title-subtitle {
+      margin: 0 0 18px;
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(45, 212, 191, 0.12);
+      border: 1px solid rgba(94, 234, 212, 0.28);
+      color: var(--aqua);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 30px;
+      border-radius: 12px;
+      border: 1.5px solid #99f6e4;
+      background: linear-gradient(135deg, #2dd4bf, #0ea5e9);
+      color: #041320;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(45, 212, 191, 0.38);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-chip-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(8px);
+    }
+
+    .objective-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      max-width: 520px;
+    }
+
+    .obj-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .obj-text {
+      font-size: 14px;
+      line-height: 1.25;
+      color: var(--text-main);
+    }
+
+    .score-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan-pale);
+      white-space: nowrap;
+    }
+
+    .score-pill .val {
+      color: var(--gold);
+      font-size: 16px;
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      min-width: 40px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-cyan);
+      background: var(--panel-bg);
+      color: var(--cyan-pale);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(20, 48, 72, 0.92);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.active {
+      background: rgba(45, 212, 191, 0.22);
+      border-color: var(--aqua);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(94, 234, 212, 0.25);
+    }
+
+    .hud-btn.gold-active {
+      background: rgba(252, 211, 77, 0.2);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Middle workspace row: Telemetry on left */
+    .hud-middle {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      margin: 8px 0;
+      position: relative;
+    }
+
+    .telemetry-card {
+      width: 264px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tele-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(126, 232, 242, 0.18);
+      padding-bottom: 6px;
+    }
+
+    .tele-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--aqua);
+      white-space: nowrap;
+    }
+
+    .tele-year {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .season-badge {
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: rgba(45, 212, 191, 0.12);
+      border: 1px solid rgba(94, 234, 212, 0.26);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan-pale);
+      text-align: center;
+    }
+
+    .zone-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .zone-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+    }
+
+    .zone-name {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .zone-temp {
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .zone-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .zone-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #fcd34d);
+      transition: width 0.12s linear;
+    }
+
+    .zone-state {
+      font-size: 11px;
+      color: var(--aqua);
+    }
+
+    .mag-meter {
+      margin-top: 2px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(126, 232, 242, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mag-meter .zone-bar-fill {
+      background: linear-gradient(90deg, #2dd4bf, #a5f3fc);
+    }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dock-time {
+      flex: 1 1 360px;
+      max-width: 560px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .time-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scrubber-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    #year-scrubber {
+      flex: 1;
+      accent-color: #5eead4;
+      cursor: pointer;
+      height: 22px;
+    }
+
+    .milestone-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      min-height: 34px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(126, 232, 242, 0.28);
+      background: rgba(13, 35, 56, 0.85);
+      color: var(--cyan-pale);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--aqua);
+    }
+
+    .mini-btn.active {
+      background: rgba(45, 212, 191, 0.25);
+      border-color: var(--aqua);
+      color: #fff;
+    }
+
+    /* Tools & Probes Dock */
+    .dock-tools {
+      flex: 1 1 340px;
+      max-width: 560px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tools-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--aqua);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .tools-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .tool-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 52px;
+      padding: 6px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(126, 232, 242, 0.26);
+      background: rgba(10, 30, 48, 0.85);
+      color: var(--cyan-pale);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tool-btn.active {
+      border-color: var(--aqua);
+      background: rgba(45, 212, 191, 0.24);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(94, 234, 212, 0.25);
+    }
+
+    .tool-btn.locked {
+      opacity: 0.52;
+      border-style: dashed;
+      cursor: not-allowed;
+    }
+
+    .tool-sub {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .tool-btn.active .tool-sub {
+      color: #ccfbf1;
+    }
+
+    /* Educational Pop-Up / Tutorial Card */
+    #edu-modal-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3, 10, 20, 0.52);
+      pointer-events: auto;
+    }
+
+    #edu-modal-wrap.tutorial-docked {
+      align-items: flex-start;
+      justify-content: flex-end;
+      background: transparent;
+      pointer-events: none;
+      padding-top: 68px;
+    }
+
+    #edu-modal-wrap.tutorial-docked .edu-card {
+      width: min(332px, 100%);
+      padding: 14px 16px;
+    }
+
+    #edu-modal-wrap.tutorial-docked .edu-title {
+      font-size: 17px;
+    }
+
+    #edu-modal-wrap.tutorial-docked .edu-body {
+      font-size: 13px;
+    }
+
+    .edu-card {
+      pointer-events: auto;
+      width: min(460px, 100%);
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: var(--panel-bg-strong);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 18px 20px 16px;
+      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.72), 0 0 28px rgba(94, 234, 212, 0.16);
+    }
+
+    .edu-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .edu-kicker {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(252, 211, 77, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.45);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .edu-title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: var(--cyan-pale);
+      line-height: 1.2;
+    }
+
+    .edu-body {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .edu-callout {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(45, 212, 191, 0.1);
+      border-left: 3px solid var(--aqua);
+      font-size: 13px;
+      line-height: 1.42;
+      color: #d1faf7;
+      margin-bottom: 12px;
+    }
+
+    .edu-vocab {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .vocab-item {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--text-muted);
+    }
+
+    .vocab-item strong {
+      color: var(--gold);
+    }
+
+    .edu-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast feedback */
+    #toast-banner {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(7, 26, 42, 0.94);
+      border: 1px solid var(--aqua);
+      color: var(--cyan-pale);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast-banner.show {
+      opacity: 1;
+    }
+
+    /* Mobile Telemetry Toggle (hidden on wide desktop) */
+    #btn-tele-toggle {
+      display: none;
+    }
+
+    /* Responsive adjustments for editor pane (~820px) and mobile phones */
+    @media (max-width: 900px) {
+      .telemetry-card {
+        width: 224px;
+        padding: 10px 11px;
+        gap: 6px;
+      }
+      .objective-banner {
+        max-width: 340px;
+        padding: 6px 10px;
+      }
+      .obj-text {
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 720px), (max-height: 500px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+      #btn-tele-toggle {
+        display: inline-flex;
+      }
+      .telemetry-card {
+        position: fixed;
+        top: 60px;
+        left: 10px;
+        width: min(260px, calc(100vw - 20px));
+        z-index: 18;
+      }
+      .telemetry-card.mobile-collapsed {
+        display: none;
+      }
+      .hud-btn {
+        min-height: 44px;
+        min-width: 44px;
+        font-size: 13px;
+        padding: 6px 10px;
+      }
+      .mini-btn {
+        min-height: 36px;
+        font-size: 12px;
+      }
+      .objective-banner {
+        display: none;
+      }
+      .dock-time, .dock-tools {
+        flex: 1 1 100%;
+        max-width: 100%;
+        padding: 7px 10px;
+      }
+      .tools-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .tool-btn {
+        min-height: 46px;
+        font-size: 11px;
+        padding: 4px;
+      }
+      #edu-modal-wrap,
+      #edu-modal-wrap.tutorial-docked {
+        align-items: center;
+        justify-content: center;
+        background: rgba(3, 10, 20, 0.56);
+        pointer-events: auto;
+        padding: 10px;
+      }
+      .edu-card,
+      #edu-modal-wrap.tutorial-docked .edu-card {
+        width: min(560px, 96vw);
+        max-height: 92dvh;
+        padding: 12px 14px;
+      }
+      .edu-title,
+      #edu-modal-wrap.tutorial-docked .edu-title {
+        font-size: 16px;
+        margin-bottom: 5px;
+      }
+      .edu-body,
+      #edu-modal-wrap.tutorial-docked .edu-body {
+        font-size: 12.5px;
+        line-height: 1.35;
+        margin-bottom: 8px;
+      }
+      .edu-callout {
+        padding: 7px 10px;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+      .edu-vocab {
+        gap: 4px;
+        margin-bottom: 10px;
+      }
+      .vocab-item {
+        padding: 5px 8px;
+        font-size: 11.5px;
+      }
+    }
+
+    @media (max-height: 500px) and (min-width: 600px) {
+      .dock-time, .dock-tools {
+        flex: 1 1 46%;
+        max-width: 49%;
+      }
+      .tools-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">K-12 Planetary Observatory</div>
+      <h1 class="title-heading">URANUS: TILTED SEASONS</h1>
+      <p class="title-subtitle">
+        Explore the sideways-rolling ice giant! Track its 98° axial tilt across an 84-year orbit,
+        map its tumbling corkscrew magnetic field, and launch real-world atmospheric probes.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">98° Sideways Tilt</span>
+        <span class="title-pill">42-Year Polar Seasons</span>
+        <span class="title-pill">Corkscrew Magnetosphere</span>
+      </div>
+      <button id="btn-start" class="btn-primary" type="button">Start Mission</button>
+    </div>
+  </div>
+
+  <!-- Active HUD -->
+  <div id="ui-root" class="hidden">
+    <!-- Top Bar -->
+    <div class="hud-top">
+      <div class="hud-chip-group interactive">
+        <div class="hud-panel objective-banner" id="objective-banner">
+          <span class="obj-tag">Objective</span>
+          <span class="obj-text" id="objective-text">Trace magnetic field lines around Uranus</span>
+        </div>
+        <div class="hud-panel score-pill">
+          <span>Data</span>
+          <span class="val" id="score-val">0</span>
+          <span style="opacity:0.4">|</span>
+          <span>Probes</span>
+          <span class="val" id="probes-val">0/3</span>
+        </div>
+      </div>
+
+      <div class="hud-chip-group interactive">
+        <button id="btn-tele-toggle" class="hud-btn" type="button" title="Toggle Telemetry">Seasons</button>
+        <button id="btn-view" class="hud-btn" type="button" title="Switch Orbit / Close-Up View (V)">Close-Up</button>
+        <button id="btn-rings" class="hud-btn" type="button" title="Highlight Faint Dark Rings (R)">Ring Scan</button>
+        <button id="btn-guide" class="hud-btn" type="button" title="Open Science Field Guide">Guide</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio (M)">Audio On</button>
+      </div>
+    </div>
+
+    <!-- Middle Area: Telemetry Readout -->
+    <div class="hud-middle">
+      <div class="hud-panel telemetry-card interactive mobile-collapsed" id="telemetry-card">
+        <div class="tele-header">
+          <span class="tele-title">Solar Telemetry</span>
+          <span class="tele-year" id="tele-year">Year 0.0 / 84</span>
+        </div>
+        <div class="season-badge" id="season-badge">North Pole Summer</div>
+
+        <div class="zone-row">
+          <div class="zone-top">
+            <span class="zone-name">North Pole (N)</span>
+            <span class="zone-temp" id="north-temp">-198°C</span>
+          </div>
+          <div class="zone-bar-track"><div class="zone-bar-fill" id="north-bar" style="width:100%"></div></div>
+          <div class="zone-state" id="north-state">42-Yr Continuous Sunlight</div>
+        </div>
+
+        <div class="zone-row">
+          <div class="zone-top">
+            <span class="zone-name">Equator</span>
+            <span class="zone-temp" id="eq-temp">-216°C</span>
+          </div>
+          <div class="zone-bar-track"><div class="zone-bar-fill" id="eq-bar" style="width:20%"></div></div>
+          <div class="zone-state" id="eq-state">Grazing Horizon Sun</div>
+        </div>
+
+        <div class="zone-row">
+          <div class="zone-top">
+            <span class="zone-name">South Pole (S)</span>
+            <span class="zone-temp" id="south-temp">-224°C</span>
+          </div>
+          <div class="zone-bar-track"><div class="zone-bar-fill" id="south-bar" style="width:0%"></div></div>
+          <div class="zone-state" id="south-state">42-Yr Pitch-Black Winter</div>
+        </div>
+
+        <div class="mag-meter">
+          <div class="zone-top">
+            <span class="zone-name">Corkscrew Field Mapped</span>
+            <span class="zone-temp" id="mag-pct">0%</span>
+          </div>
+          <div class="zone-bar-track"><div class="zone-bar-fill" id="mag-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Control Dock -->
+    <div class="hud-bottom">
+      <!-- Time & Orbital Controls -->
+      <div class="hud-panel dock-time interactive">
+        <div class="time-row">
+          <button id="btn-play" class="mini-btn active" type="button">Pause</button>
+          <button id="btn-speed-1" class="mini-btn active" type="button">1x</button>
+          <button id="btn-speed-5" class="mini-btn" type="button">5x</button>
+          <button id="btn-speed-20" class="mini-btn" type="button">20x</button>
+          <span style="flex:1"></span>
+          <button id="btn-jump-ns" class="mini-btn" type="button" title="Year 0: North Pole Summer">N. Summer</button>
+          <button id="btn-jump-eq" class="mini-btn" type="button" title="Year 21: Equinox">Equinox</button>
+          <button id="btn-jump-ss" class="mini-btn" type="button" title="Year 42: South Pole Summer">S. Summer</button>
+        </div>
+        <div class="scrubber-wrap">
+          <span class="scrubber-label">Yr 0</span>
+          <input id="year-scrubber" type="range" min="0" max="84" step="0.2" value="0" aria-label="Orbital Year">
+          <span class="scrubber-label">Yr 84</span>
+        </div>
+      </div>
+
+      <!-- Field Tracer & Atmospheric Probes -->
+      <div class="hud-panel dock-tools interactive">
+        <div class="tools-header">
+          <span>Science Instruments</span>
+          <span class="tools-hint" id="tools-hint">Tap/drag near Uranus to trace field</span>
+        </div>
+        <div class="tools-grid">
+          <button id="tool-tracer" class="tool-btn active" type="button">
+            <span>Field Tracer</span>
+            <span class="tool-sub">Ready</span>
+          </button>
+          <button id="tool-methane" class="tool-btn locked" type="button">
+            <span>Methane Probe</span>
+            <span class="tool-sub">Map 35%</span>
+          </button>
+          <button id="tool-solar" class="tool-btn locked" type="button">
+            <span>Solar Analyzer</span>
+            <span class="tool-sub">Map 60%</span>
+          </button>
+          <button id="tool-mantle" class="tool-btn locked" type="button">
+            <span>Ice Scanner</span>
+            <span class="tool-sub">2 Probes</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast-banner"></div>
+
+  <!-- Educational Pop-up / Tutorial Modal -->
+  <div id="edu-modal-wrap" class="hidden">
+    <div class="edu-card">
+      <div class="edu-top">
+        <span class="edu-kicker" id="edu-kicker">Science Concept</span>
+        <button id="btn-edu-close" class="mini-btn" type="button">Close</button>
+      </div>
+      <h2 class="edu-title" id="edu-title">Title</h2>
+      <p class="edu-body" id="edu-body">Description</p>
+      <div class="edu-callout" id="edu-callout"></div>
+      <div class="edu-vocab" id="edu-vocab"></div>
+      <div class="edu-actions" id="edu-actions"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

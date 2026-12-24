@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Enceladus Plume Explorer</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ice-white: #f4fbff;
+      --ice-bright: #e0f6ff;
+      --turq-glow: #00e5df;
+      --turq-deep: #00a8b5;
+      --sapphire-bg: rgba(7, 25, 44, 0.84);
+      --sapphire-solid: #0a2038;
+      --sapphire-border: rgba(0, 229, 223, 0.45);
+      --gold-accent: #ffca57;
+      --danger-coral: #ff5e73;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-right: max(12px, env(safe-area-inset-right));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(12px, env(safe-area-inset-left));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #dff4fc;
+      font-family: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+      color: var(--ice-white);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(6, 26, 48, 0.24), rgba(4, 17, 34, 0.56));
+      backdrop-filter: blur(2px);
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(8, 30, 54, 0.92), rgba(5, 21, 39, 0.95));
+      border: 2px solid rgba(0, 229, 223, 0.65);
+      border-radius: 20px;
+      padding: clamp(14px, 3.2vh, 28px) 24px clamp(14px, 2.8vh, 24px);
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 18, 36, 0.55), 0 0 32px rgba(0, 229, 223, 0.25);
+    }
+
+    .mission-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--turq-glow);
+      background: rgba(0, 229, 223, 0.14);
+      border: 1px solid rgba(0, 229, 223, 0.4);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin-bottom: 12px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(0, 229, 223, 0.55);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 18px;
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.45;
+      color: #cceeff;
+      max-width: 460px;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 13px;
+      color: #e6f9ff;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(160, 236, 255, 0.28);
+      border-radius: 10px;
+      padding: 5px 11px;
+    }
+
+    .primary-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #042030;
+      background: linear-gradient(180deg, #5ffbf1 0%, #00d9d5 100%);
+      border: 2px solid #c9fffe;
+      border-radius: 14px;
+      padding: 13px 32px;
+      min-height: 48px;
+      box-shadow: 0 6px 22px rgba(0, 229, 223, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(0, 229, 223, 0.65);
+      outline: none;
+    }
+
+    .primary-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .secondary-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      color: #e2f9ff;
+      background: rgba(10, 36, 62, 0.85);
+      border: 1.5px solid rgba(0, 229, 223, 0.5);
+      border-radius: 12px;
+      padding: 9px 16px;
+      min-height: 44px;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+
+    .secondary-btn:hover, .secondary-btn:focus-visible {
+      background: rgba(0, 168, 181, 0.35);
+      outline: none;
+    }
+
+    .title-best {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--gold-accent);
+    }
+
+    /* ---------- TOP HUD ---------- */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-panel {
+      background: var(--sapphire-bg);
+      border: 1.5px solid var(--sapphire-border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      box-shadow: 0 6px 20px rgba(4, 18, 34, 0.35);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-meters {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 178px;
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 56px 1fr 38px;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .meter-label {
+      color: #bfefff;
+    }
+
+    .meter-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.08s linear, background-color 0.18s ease;
+    }
+
+    .meter-fill.energy { background: linear-gradient(90deg, #00c4ff, #5ffbf1); }
+    .meter-fill.thermal { background: linear-gradient(90deg, #35e8cf, #ffca57); }
+    .meter-fill.thermal.hot { background: linear-gradient(90deg, #ff9d3b, #ff4d6d); }
+    .meter-fill.hull { background: linear-gradient(90deg, #4ce89f, #9effc8); }
+    .meter-fill.hull.low { background: linear-gradient(90deg, #ff5e73, #ff9d3b); }
+
+    .meter-val {
+      text-align: right;
+      font-size: 12px;
+      color: #ffffff;
+    }
+
+    .hud-mission {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 64px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .stat-chip .chip-lbl {
+      font-size: 10px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #9de8ff;
+    }
+
+    .stat-chip .chip-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-chip.done .chip-val {
+      color: #5ffbf1;
+    }
+
+    .hud-controls-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      color: #e6fbff;
+      background: var(--sapphire-bg);
+      border: 1.5px solid var(--sapphire-border);
+      border-radius: 12px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 14px rgba(4, 18, 34, 0.35);
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--turq-glow);
+      background: rgba(0, 140, 158, 0.45);
+      outline: none;
+    }
+
+    /* ---------- TUTORIAL BANNER ---------- */
+    #tutorial-banner {
+      margin: 8px auto 0;
+      width: min(560px, 92vw);
+      background: rgba(6, 28, 50, 0.92);
+      border: 1.5px solid var(--turq-glow);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 18, 36, 0.4), 0 0 18px rgba(0, 229, 223, 0.25);
+      pointer-events: auto;
+    }
+
+    .tut-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tut-step-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--turq-glow);
+    }
+
+    .tut-desc {
+      font-size: 14px;
+      line-height: 1.3;
+      color: #ffffff;
+    }
+
+    .tut-skip {
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 12px;
+      color: #b5e9ff;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(181, 233, 255, 0.35);
+      border-radius: 10px;
+      padding: 6px 12px;
+      min-height: 36px;
+      white-space: nowrap;
+    }
+
+    /* ---------- BOTTOM ACTION BAR ---------- */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      width: 100%;
+      gap: 12px;
+    }
+
+    .zone-badge {
+      background: var(--sapphire-bg);
+      border: 1.5px solid var(--sapphire-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 13px;
+      color: #d8f6ff;
+      max-width: 320px;
+    }
+
+    .zone-badge strong {
+      display: block;
+      font-size: 13px;
+      color: var(--turq-glow);
+      letter-spacing: 0.5px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .action-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(8, 30, 54, 0.9);
+      border: 2px solid rgba(0, 229, 223, 0.55);
+      border-radius: 14px;
+      min-width: 108px;
+      min-height: 54px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 6px 18px rgba(4, 18, 34, 0.45);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn .act-title {
+      font-size: 14px;
+      letter-spacing: 0.7px;
+    }
+
+    .action-btn .act-sub {
+      font-size: 11px;
+      color: #a9e9ff;
+    }
+
+    .action-btn.spec-active {
+      background: linear-gradient(180deg, rgba(0, 229, 223, 0.92), rgba(0, 155, 170, 0.94));
+      border-color: #ffffff;
+      color: #032230;
+      box-shadow: 0 0 22px rgba(0, 229, 223, 0.65);
+    }
+
+    .action-btn.spec-active .act-sub {
+      color: #033344;
+    }
+
+    .action-btn.vent-ready {
+      border-color: var(--turq-glow);
+      box-shadow: 0 0 18px rgba(0, 229, 223, 0.45);
+    }
+
+    .action-btn.vent-urgent {
+      background: linear-gradient(180deg, rgba(255, 122, 89, 0.94), rgba(214, 48, 86, 0.94));
+      border-color: #ffe28a;
+      animation: pulseUrgent 0.7s infinite alternate;
+    }
+
+    .action-btn.vent-urgent .act-sub {
+      color: #fff3cc;
+    }
+
+    @keyframes pulseUrgent {
+      from { transform: scale(1); box-shadow: 0 0 14px rgba(255, 94, 115, 0.55); }
+      to { transform: scale(1.04); box-shadow: 0 0 26px rgba(255, 202, 87, 0.85); }
+    }
+
+    /* ---------- MODALS (DISCOVERY, GUIDE, REPORT, GAMEOVER) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 16, 32, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+      width: min(520px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(9, 32, 56, 0.97), rgba(6, 20, 38, 0.98));
+      border: 2px solid rgba(0, 229, 223, 0.65);
+      border-radius: 18px;
+      padding: 22px 22px 20px;
+      box-shadow: 0 18px 46px rgba(0, 12, 28, 0.65), 0 0 26px rgba(0, 229, 223, 0.25);
+    }
+
+    .modal-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--turq-glow);
+      margin-bottom: 4px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: clamp(20px, 3.6vw, 26px);
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #daf4ff;
+      margin: 0 0 14px;
+    }
+
+    .modal-callout {
+      background: rgba(0, 229, 223, 0.12);
+      border-left: 3px solid var(--turq-glow);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.42;
+      color: #eafcff;
+      margin-bottom: 16px;
+    }
+
+    .modal-callout strong {
+      color: var(--gold-accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .pillar-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(0, 229, 223, 0.32);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .pillar-card .p-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--turq-glow);
+    }
+
+    .pillar-card .p-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 2px 0;
+    }
+
+    .pillar-card .p-note {
+      font-size: 12px;
+      color: #b7e6ff;
+      line-height: 1.3;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(160, 232, 255, 0.22);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+
+    .glossary-item strong {
+      color: var(--turq-glow);
+      font-size: 14px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .glossary-item span {
+      font-size: 13px;
+      color: #d3f1ff;
+      line-height: 1.38;
+    }
+
+    /* ---------- RESPONSIVE MOBILE ADJUSTMENTS ---------- */
+    @media (max-width: 720px) {
+      #hud-top {
+        flex-wrap: wrap;
+        padding-left: 44px; /* clear host top-left play menu on phones */
+      }
+      .hud-meters {
+        min-width: 152px;
+        flex: 1 1 152px;
+      }
+      .hud-mission {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        padding: 6px 8px;
+      }
+      .stat-chip {
+        min-width: 56px;
+        flex: 1;
+      }
+      .zone-badge {
+        display: none;
+      }
+      #hud-bottom {
+        justify-content: flex-end;
+      }
+      .action-btn {
+        min-width: 92px;
+        min-height: 52px;
+        padding: 6px 10px;
+      }
+      .pillar-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay (floats over live animated Enceladus scene) -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="mission-tag">Saturnian Astrobiology Mission</div>
+      <h1>ENCELADUS PLUME EXPLORER</h1>
+      <p class="title-subtitle">
+        Pilot a cryovolcanism probe over Enceladus's warm south-polar <strong>Tiger Stripes</strong>.
+        Map tidal heat anomalies, fly through glowing turquoise plumes, and assess seafloor habitability!
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Map 4 Tiger Stripes</span>
+        <span class="title-pill">Sample H₂ &amp; Organic Salts</span>
+        <span class="title-pill">Vent Thermal Overload</span>
+        <span class="title-pill">Dodge Silica Crystals</span>
+      </div>
+      <button id="btn-launch" class="primary-btn" type="button">Launch Probe</button>
+      <div id="title-best" class="title-best hidden"></div>
+    </div>
+  </div>
+
+  <!-- Persistent In-Game HUD -->
+  <div id="ui-layer" class="hidden">
+    <div>
+      <div id="hud-top">
+        <div class="hud-panel hud-meters" aria-label="Probe Telemetry">
+          <div class="meter-row">
+            <span class="meter-label">ENERGY</span>
+            <div class="meter-track"><div id="bar-energy" class="meter-fill energy"></div></div>
+            <span id="val-energy" class="meter-val">100%</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">HEAT</span>
+            <div class="meter-track"><div id="bar-thermal" class="meter-fill thermal"></div></div>
+            <span id="val-thermal" class="meter-val">12%</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">HULL</span>
+            <div class="meter-track"><div id="bar-hull" class="meter-fill hull"></div></div>
+            <span id="val-hull" class="meter-val">100%</span>
+          </div>
+        </div>
+
+        <div class="hud-panel hud-mission" aria-label="Habitability Telemetry">
+          <div id="chip-anomalies" class="stat-chip">
+            <span class="chip-lbl">Stripes</span>
+            <span id="val-anomalies" class="chip-val">0/8</span>
+          </div>
+          <div id="chip-h2" class="stat-chip">
+            <span class="chip-lbl">H₂ Gas</span>
+            <span id="val-h2" class="chip-val">0%</span>
+          </div>
+          <div id="chip-salts" class="stat-chip">
+            <span class="chip-lbl">Salts</span>
+            <span id="val-salts" class="chip-val">0%</span>
+          </div>
+          <div id="chip-ering" class="stat-chip">
+            <span class="chip-lbl">E-Ring</span>
+            <span id="val-ering" class="chip-val">0%</span>
+          </div>
+        </div>
+
+        <div class="hud-controls-top">
+          <button id="btn-guide" class="icon-btn" type="button" title="Habitability &amp; Field Guide">Guide</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">SFX On</button>
+        </div>
+      </div>
+
+      <div id="tutorial-banner" class="hidden">
+        <div class="tut-text">
+          <span id="tut-step" class="tut-step-tag">Mission Briefing 1/4</span>
+          <span id="tut-desc" class="tut-desc">Steer your probe toward the glowing Tiger Stripe beacon.</span>
+        </div>
+        <button id="btn-tut-skip" class="tut-skip" type="button">Skip</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="zone-badge" class="zone-badge">
+        <strong id="zone-name">South Polar Ice Plain</strong>
+        <span id="zone-hint">WASD / Arrows or Drag to fly</span>
+      </div>
+      <div class="action-buttons">
+        <button id="btn-spec" class="action-btn" type="button">
+          <span class="act-title">SPEC: OFF</span>
+          <span id="spec-sub" class="act-sub">Shift / E</span>
+        </button>
+        <button id="btn-vent" class="action-btn" type="button">
+          <span class="act-title">VENT HEAT</span>
+          <span id="vent-sub" class="act-sub">Space</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discovery Explanation Modal -->
+  <div id="discovery-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="disc-kicker" class="modal-kicker">Astrobiology Discovery</div>
+      <h2 id="disc-title">Tiger Stripes &amp; Tidal Heating</h2>
+      <p id="disc-body" class="modal-body"></p>
+      <div id="disc-callout" class="modal-callout"></div>
+      <div class="modal-actions">
+        <button id="btn-disc-ok" class="primary-btn" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Habitability Assessment & Field Guide Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Astrobiology Field Console</div>
+      <h2>Seafloor Habitability Assessment</h2>
+      <p class="modal-body">
+        Tiny Enceladus hides a salty ocean beneath its icy shell. Combine heat mapping and plume samples to test if its seafloor could support microbial life!
+      </p>
+      <div class="pillar-grid">
+        <div class="pillar-card">
+          <div class="p-title">1. Tidal Heat</div>
+          <div id="g-anomalies" class="p-val">0 / 8</div>
+          <div class="p-note">Warm Tiger Stripe fractures heated by Saturn's gravity.</div>
+        </div>
+        <div class="pillar-card">
+          <div class="p-title">2. H₂ Chemical Fuel</div>
+          <div id="g-h2" class="p-val">0%</div>
+          <div class="p-note">Molecular hydrogen from hydrothermal seafloor vents.</div>
+        </div>
+        <div class="pillar-card">
+          <div class="p-title">3. Organic Salts</div>
+          <div id="g-salts" class="p-val">0%</div>
+          <div class="p-note">Carbon-rich molecules &amp; ocean minerals for biology.</div>
+        </div>
+        <div class="pillar-card">
+          <div class="p-title">4. Saturn's E-Ring</div>
+          <div id="g-ering" class="p-val">0%</div>
+          <div class="p-note">Supersonic ice grains escaping into Saturn's outer ring.</div>
+        </div>
+      </div>
+      <div class="modal-kicker">Discovered Science Terms</div>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-guide-close" class="primary-btn" type="button">Resume Flight</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete / Game Over Modal -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="end-kicker" class="modal-kicker">Mission Complete</div>
+      <h2 id="end-title">Habitability Confirmed!</h2>
+      <p id="end-body" class="modal-body"></p>
+      <div id="end-callout" class="modal-callout"></div>
+      <div class="modal-actions">
+        <button id="btn-end-explore" class="secondary-btn hidden" type="button">Keep Exploring</button>
+        <button id="btn-end-retry" class="primary-btn" type="button">New Mission</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
