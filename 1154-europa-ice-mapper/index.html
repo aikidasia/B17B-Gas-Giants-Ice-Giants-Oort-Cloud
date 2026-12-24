@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Europa Ice Mapper</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050b16;
+      --panel-bg: rgba(7, 17, 32, 0.86);
+      --panel-border: rgba(56, 224, 255, 0.35);
+      --cyan: #38e0ff;
+      --cyan-soft: rgba(56, 224, 255, 0.16);
+      --ivory: #f3efe6;
+      --rust: #c96b43;
+      --danger: #ff4559;
+      --danger-soft: rgba(255, 69, 89, 0.2);
+      --gold: #ffca57;
+      --text-muted: #9db7cf;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--ivory);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(28px + var(--safe-top)) 20px calc(28px + var(--safe-bottom));
+      background: radial-gradient(circle at 50% 48%, rgba(5, 11, 22, 0.25) 0%, rgba(5, 11, 22, 0.78) 72%, rgba(5, 11, 22, 0.92) 100%);
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    .title-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(56, 224, 255, 0.14);
+      border: 1px solid rgba(56, 224, 255, 0.45);
+      color: var(--cyan);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .title-hero {
+      max-width: 640px;
+      margin-top: auto;
+      margin-bottom: auto;
+      padding: 20px 24px;
+      border-radius: 16px;
+      background: rgba(7, 17, 32, 0.76);
+      border: 1px solid rgba(56, 224, 255, 0.35);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), inset 0 0 28px rgba(56, 224, 255, 0.08);
+    }
+
+    .title-hero h1 {
+      margin: 10px 0 8px;
+      font-size: clamp(32px, 6vw, 54px);
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      color: var(--ivory);
+      text-shadow: 0 0 22px rgba(56, 224, 255, 0.4);
+    }
+
+    .title-hero h1 span {
+      color: var(--cyan);
+    }
+
+    .title-sub {
+      margin: 0 auto 18px;
+      max-width: 500px;
+      font-size: clamp(14px, 2.2vw, 17px);
+      line-height: 1.45;
+      color: #d4e3f2;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .title-footer {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      padding: 11px 22px;
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: rgba(12, 28, 50, 0.9);
+      color: var(--ivory);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00b8e6 0%, #38e0ff 100%);
+      color: #03111f;
+      border-color: #9af1ff;
+      box-shadow: 0 0 20px rgba(56, 224, 255, 0.35);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 28px rgba(56, 224, 255, 0.55);
+    }
+
+    .btn-radar {
+      background: linear-gradient(135deg, #0ea5e9 0%, #38e0ff 100%);
+      color: #031321;
+      border: 2px solid #b5f4ff;
+      font-size: 17px;
+      padding: 12px 26px;
+      min-height: 50px;
+      box-shadow: 0 0 24px rgba(56, 224, 255, 0.45);
+    }
+
+    .btn-radar:disabled {
+      opacity: 0.55;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .btn-ghost {
+      background: rgba(11, 24, 43, 0.85);
+      color: var(--cyan);
+      border-color: rgba(56, 224, 255, 0.4);
+    }
+
+    .btn-danger {
+      background: rgba(255, 69, 89, 0.22);
+      color: #ffd5da;
+      border-color: rgba(255, 69, 89, 0.6);
+    }
+
+    .btn-sm {
+      font-size: 13px;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: 8px;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .hud-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ivory);
+      line-height: 1.2;
+    }
+
+    .hud-val.cyan { color: var(--cyan); }
+    .hud-val.gold { color: var(--gold); }
+    .hud-val.danger { color: var(--danger); }
+
+    .rad-meter-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 112px;
+    }
+
+    .rad-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(255, 69, 89, 0.35);
+    }
+
+    .rad-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffb020 0%, #ff4559 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* Mid-screen floating alert banner */
+    #status-banner {
+      align-self: center;
+      margin-top: 6px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(255, 69, 89, 0.22);
+      border: 1px solid rgba(255, 69, 89, 0.75);
+      color: #ffdce0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      box-shadow: 0 0 18px rgba(255, 69, 89, 0.35);
+      animation: pulseWarn 0.9s infinite alternate;
+    }
+
+    @keyframes pulseWarn {
+      from { opacity: 0.78; transform: scale(0.99); }
+      to { opacity: 1; transform: scale(1.02); }
+    }
+
+    /* Bottom Control Deck */
+    #bottom-deck {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .deck-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .slider-group {
+      flex: 1 1 155px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 140px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .slider-head strong {
+      font-family: 'Space Mono', monospace;
+      color: var(--cyan);
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .deck-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .deck-hint .risk-low { color: #5ef2a5; font-weight: 700; }
+    .deck-hint .risk-med { color: var(--gold); font-weight: 700; }
+    .deck-hint .risk-high { color: var(--danger); font-weight: 700; }
+
+    .flight-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .stat-block {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 8, 18, 0.74);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(10, 23, 44, 0.97) 0%, rgba(6, 14, 28, 0.98) 100%);
+      border: 1px solid rgba(56, 224, 255, 0.5);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), inset 0 0 24px rgba(56, 224, 255, 0.08);
+    }
+
+    .modal-card.wide {
+      max-width: 720px;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(56, 224, 255, 0.14);
+      border: 1px solid rgba(56, 224, 255, 0.35);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .modal-tag.danger {
+      color: #ff9aa5;
+      background: rgba(255, 69, 89, 0.18);
+      border-color: rgba(255, 69, 89, 0.45);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      color: var(--ivory);
+      line-height: 1.2;
+    }
+
+    .modal-card p {
+      margin: 0 0 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d7e6f5;
+    }
+
+    .fact-box {
+      background: rgba(56, 224, 255, 0.08);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 14px;
+      margin: 12px 0 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #c8f2ff;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Cross-Section Canvas & Tabs */
+    .cs-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cs-tab {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 224, 255, 0.3);
+      background: rgba(10, 25, 45, 0.8);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .cs-tab.active {
+      background: rgba(56, 224, 255, 0.22);
+      border-color: var(--cyan);
+      color: var(--ivory);
+    }
+
+    #cs-canvas {
+      width: 100%;
+      height: 260px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 224, 255, 0.35);
+      background: #040b18;
+      display: block;
+    }
+
+    /* Upgrade Cards */
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .upgrade-card {
+      background: rgba(9, 22, 42, 0.9);
+      border: 1px solid rgba(56, 224, 255, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .upgrade-card h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--ivory);
+    }
+
+    .upgrade-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .upgrade-lvl {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--cyan);
+    }
+
+    /* Summary Grid */
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .summary-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(56, 224, 255, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    /* Mobile Portrait & Narrow Viewport Adjustments */
+    @media (max-width: 720px) {
+      #ui-root {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      #top-hud {
+        padding-left: 44px; /* Keep clear of top-left host Play menu on phones */
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .hud-label {
+        font-size: 10px;
+      }
+      .hud-val {
+        font-size: 13px;
+      }
+      #bottom-deck {
+        padding: 8px 10px;
+      }
+      .btn {
+        font-size: 14px;
+        padding: 9px 14px;
+      }
+      .btn-radar {
+        font-size: 15px;
+        padding: 10px 18px;
+        width: 100%;
+      }
+      .modal-card {
+        padding: 16px;
+      }
+      .modal-card h2 {
+        font-size: 20px;
+      }
+      #cs-canvas {
+        height: 210px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact phone landscape */
+      #top-hud {
+        padding-left: 46px;
+      }
+      .hud-pill {
+        padding: 3px 8px;
+      }
+      #bottom-deck {
+        padding: 6px 10px;
+      }
+      .deck-hint {
+        display: none;
+      }
+      .title-hero {
+        padding: 12px 18px;
+      }
+      .title-hero h1 {
+        font-size: 28px;
+      }
+      .title-sub {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen">
+    <div class="title-badge">NASA-Inspired Orbital Science Sim • 49 Flybys</div>
+    <div class="title-hero">
+      <h1>EUROPA <span>ICE MAPPER</span></h1>
+      <p class="title-sub">
+        Beneath Europa's fractured ivory ice crust lies a global saltwater ocean holding
+        <strong>more than twice all of Earth's oceans</strong>. Plan flower-petal flybys,
+        fire ice-penetrating REASON radar, sample water-vapor plumes, and dodge Jupiter's lethal radiation belts!
+      </p>
+      <div class="title-actions">
+        <button id="btn-start" class="btn btn-primary">Launch Mission</button>
+        <button id="btn-continue" class="btn btn-ghost hidden">Continue Flyby</button>
+      </div>
+    </div>
+    <div class="title-footer">DRAG ORBIT OR SLIDERS TO AIM • SPACE / TAP TO FIRE RADAR</div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-root" class="hidden">
+    <div>
+      <div id="top-hud">
+        <div class="hud-group">
+          <div class="hud-pill">
+            <div>
+              <div class="hud-label">Flyby</div>
+              <div id="hud-flyby" class="hud-val cyan">1 / 49</div>
+            </div>
+            <div style="width:1px;height:24px;background:rgba(56,224,255,0.22);"></div>
+            <div>
+              <div class="hud-label">Ice Mapped</div>
+              <div id="hud-mapped" class="hud-val">0%</div>
+            </div>
+            <div style="width:1px;height:24px;background:rgba(56,224,255,0.22);"></div>
+            <div>
+              <div class="hud-label">Science Data</div>
+              <div id="hud-data" class="hud-val gold">0</div>
+            </div>
+          </div>
+
+          <div class="hud-pill">
+            <div class="rad-meter-wrap">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="hud-label">Radiation</span>
+                <span id="hud-rad-pct" class="hud-val" style="font-size:12px;">0%</span>
+              </div>
+              <div class="rad-bar-track">
+                <div id="hud-rad-fill" class="rad-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group interactive">
+          <button id="btn-cross-section" class="btn btn-ghost btn-sm" title="Subsurface Cross-Sections">
+            Cutaway (<span id="hud-cs-count">0</span>)
+          </button>
+          <button id="btn-upgrades" class="btn btn-ghost btn-sm" title="Radar Upgrades">
+            Upgrades
+          </button>
+          <button id="btn-mute" class="btn btn-ghost btn-sm" aria-label="Toggle Sound">
+            SFX On
+          </button>
+        </div>
+      </div>
+
+      <div id="status-banner" class="hidden">
+        RADIATION BELT ALERT — ORBITAL PATH PERTURBED!
+      </div>
+    </div>
+
+    <!-- Bottom Flight Control Deck -->
+    <div id="bottom-deck" class="interactive">
+      <!-- Planning Controls -->
+      <div id="deck-plan">
+        <div class="deck-row">
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Approach Angle</span>
+              <strong id="val-angle">35°</strong>
+            </div>
+            <input id="slider-angle" type="range" min="0" max="359" value="35">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Closest Dip (Periapsis)</span>
+              <strong id="val-periapsis">360 km</strong>
+            </div>
+            <input id="slider-periapsis" type="range" min="140" max="760" step="10" value="360">
+          </div>
+
+          <button id="btn-launch" class="btn btn-primary">Launch Flyby</button>
+        </div>
+        <div class="deck-hint">
+          <span id="plan-tip">Drag the glowing cyan aim handle around Europa or use sliders.</span>
+          <span>Radiation Risk: <span id="plan-risk" class="risk-low">LOW</span></span>
+        </div>
+      </div>
+
+      <!-- Active Flight Controls -->
+      <div id="deck-flight" class="hidden">
+        <div class="deck-row">
+          <div class="flight-stats">
+            <div class="stat-block">
+              <span class="hud-label">Altitude</span>
+              <span id="val-alt" class="hud-val cyan">820 km</span>
+            </div>
+            <div class="stat-block">
+              <span class="hud-label">Ice Thickness</span>
+              <span id="val-ice" class="hud-val">-- km</span>
+            </div>
+            <div class="stat-block">
+              <span class="hud-label">Pockets</span>
+              <span id="val-pockets" class="hud-val gold">0 / 14</span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;flex:1;justify-content:flex-end;">
+            <button id="btn-warp" class="btn btn-ghost btn-sm">1× Speed</button>
+            <button id="btn-fire-radar" class="btn btn-radar">FIRE RADAR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- K-12 Educational / Tutorial Popup Modal -->
+  <div id="modal-edu" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="edu-tag" class="modal-tag">Mission Briefing</div>
+      <h2 id="edu-title">Welcome, Flight Scientist!</h2>
+      <p id="edu-body"></p>
+      <div id="edu-fact" class="fact-box"></div>
+      <div class="modal-footer">
+        <button id="btn-edu-close" class="btn btn-primary">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subsurface Cross-Section Viewer Modal -->
+  <div id="modal-cs" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="modal-tag">REASON Radar Subsurface Cutaway</div>
+      <h2 id="cs-title">Europa Ice &amp; Ocean Cross-Section</h2>
+      <div id="cs-tabs" class="cs-tabs"></div>
+      <canvas id="cs-canvas" width="660" height="260"></canvas>
+      <p id="cs-desc" style="margin-top:12px;"></p>
+      <div class="modal-footer">
+        <button id="btn-cs-close" class="btn btn-primary">Back to Orbit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Radar Upgrade Lab Modal -->
+  <div id="modal-upgrades" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="modal-tag">Spacecraft Engineering Lab</div>
+      <h2>REASON Radar &amp; Shielding Upgrades</h2>
+      <p>Spend Science Data earned from ice scans and water-vapor plumes to upgrade your probe for deeper radiation belts.</p>
+      <div style="font-family:'Space Mono',monospace;color:var(--gold);font-size:15px;">
+        Available Science Data: <strong id="upg-data">0</strong>
+      </div>
+      <div id="upgrade-grid" class="upgrade-grid"></div>
+      <div class="modal-footer">
+        <button id="btn-upg-close" class="btn btn-primary">Return to Flight Deck</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flyby Complete / Radiation Overload Modal -->
+  <div id="modal-summary" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="sum-tag" class="modal-tag">Flyby Complete</div>
+      <h2 id="sum-title">Flyby #1 Telemetry Transmitted</h2>
+      <p id="sum-body"></p>
+      <div class="summary-stats">
+        <div class="summary-item">
+          <div class="hud-label">Science Earned</div>
+          <div id="sum-science" class="hud-val gold">+120</div>
+        </div>
+        <div class="summary-item">
+          <div class="hud-label">Peak Radiation</div>
+          <div id="sum-rad" class="hud-val">24%</div>
+        </div>
+        <div class="summary-item">
+          <div class="hud-label">New Thin Ice</div>
+          <div id="sum-pockets" class="hud-val cyan">1</div>
+        </div>
+        <div class="summary-item">
+          <div class="hud-label">Plumes Sampled</div>
+          <div id="sum-plumes" class="hud-val cyan">0</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-sum-cs" class="btn btn-ghost hidden">View Cross-Section</button>
+        <button id="btn-sum-next" class="btn btn-primary">Plan Next Flyby</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

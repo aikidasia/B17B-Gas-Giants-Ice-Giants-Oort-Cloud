@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cassini's Grand Finale — Diving Between Saturn and Its Rings</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060916;
+      --panel-bg: rgba(9, 14, 30, 0.86);
+      --panel-border: rgba(244, 189, 86, 0.42);
+      --gold: #f5bf5b;
+      --gold-bright: #ffe29a;
+      --amber: #e68a2e;
+      --cyan: #4de2ff;
+      --emerald: #3ef0a8;
+      --magenta: #d96bff;
+      --danger: #ff5768;
+      --text-main: #f4f6fb;
+      --text-dim: #a9b8d4;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-radius: 8px;
+      border: 1.5px solid var(--panel-border);
+      background: rgba(13, 21, 44, 0.9);
+      color: var(--text-main);
+      padding: 10px 18px;
+      min-height: 44px;
+      min-width: 44px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      border-color: var(--gold-bright);
+      background: rgba(26, 39, 76, 0.95);
+      box-shadow: 0 0 18px rgba(245, 191, 91, 0.25);
+      outline: none;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f0ab3c 0%, #d4751c 100%);
+      color: #0b0f1e;
+      border-color: #ffe29a;
+      box-shadow: 0 4px 20px rgba(240, 171, 60, 0.35);
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background: linear-gradient(135deg, #ffc45e 0%, #e58829 100%);
+      color: #060916;
+      box-shadow: 0 4px 24px rgba(255, 210, 120, 0.5);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 13px;
+      min-height: 38px;
+    }
+
+    /* Top HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-dive-tag {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 130px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 132px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .bar-header strong {
+      font-family: var(--font-mono);
+      color: var(--text-main);
+      font-size: 12px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.12s linear;
+    }
+
+    .bar-fill.hull {
+      background: linear-gradient(90deg, #ff5768, #f5bf5b 45%, #3ef0a8 100%);
+    }
+
+    .bar-fill.science {
+      background: linear-gradient(90deg, #38bdf8, #4de2ff 55%, #ffe29a 100%);
+    }
+
+    .bar-fill.progress {
+      background: linear-gradient(90deg, #e68a2e, #ffe29a);
+    }
+
+    /* Tutorial / Objective Banner */
+    #tutorial-banner {
+      align-self: center;
+      max-width: min(640px, 92vw);
+      background: rgba(10, 18, 38, 0.92);
+      border: 1.5px solid var(--cyan);
+      border-radius: 10px;
+      padding: 10px 16px;
+      text-align: center;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(77, 226, 255, 0.2);
+      margin-top: 8px;
+    }
+
+    #tutorial-step-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    #tutorial-text {
+      font-size: 15px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    /* Storm Warning Pill */
+    #storm-alert {
+      align-self: center;
+      margin-top: 6px;
+      background: rgba(58, 16, 78, 0.92);
+      border: 1.5px solid var(--magenta);
+      border-radius: 99px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #f6c9ff;
+      box-shadow: 0 0 18px rgba(217, 107, 255, 0.4);
+      animation: pulseAlert 0.7s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { opacity: 0.75; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1.02); }
+    }
+
+    /* Bottom HUD Row */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    #controls-hint {
+      max-width: 340px;
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+
+    #controls-hint strong {
+      color: var(--gold-bright);
+    }
+
+    /* Launch Bar (Aiming Phase) */
+    #launch-bar {
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: rgba(9, 14, 30, 0.9);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 12px 18px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+      max-width: min(460px, 92vw);
+      text-align: center;
+    }
+
+    #launch-bar .launch-sub {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    /* Analog Needle Telemetry Gauge */
+    #telemetry-gauge-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 12px 10px;
+      min-width: 186px;
+    }
+
+    #telemetry-gauge-card.jitter {
+      border-color: var(--magenta);
+      box-shadow: 0 0 18px rgba(217, 107, 255, 0.4);
+    }
+
+    #telemetry-gauge-svg {
+      width: 168px;
+      height: 92px;
+      overflow: visible;
+    }
+
+    .gauge-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    .gauge-pill {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      font-size: 10px;
+      background: rgba(77, 226, 255, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(77, 226, 255, 0.4);
+    }
+
+    .gauge-pill.locked {
+      background: rgba(62, 240, 168, 0.18);
+      color: var(--emerald);
+      border-color: rgba(62, 240, 168, 0.55);
+    }
+
+    .gauge-pill.storm {
+      background: rgba(217, 107, 255, 0.22);
+      color: #f3c4ff;
+      border-color: var(--magenta);
+    }
+
+    .gauge-pill.danger {
+      background: rgba(255, 87, 104, 0.22);
+      color: #ff99a3;
+      border-color: var(--danger);
+    }
+
+    /* Touch Attitude Buttons */
+    #touch-controls {
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .touch-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: rgba(11, 18, 38, 0.85);
+      color: var(--gold-bright);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      touch-action: none;
+    }
+
+    .touch-btn:active, .touch-btn.active {
+      background: rgba(245, 191, 91, 0.3);
+      transform: scale(0.94);
+    }
+
+    @media (pointer: coarse) {
+      #touch-controls {
+        display: flex;
+      }
+      #controls-hint {
+        display: none;
+      }
+    }
+
+    /* Fullscreen Overlays (Title, Modals) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(8, 13, 28, 0.42) 0%, rgba(4, 7, 16, 0.78) 100%);
+      pointer-events: auto;
+    }
+
+    /* Title Screen */
+    #title-overlay {
+      background: linear-gradient(180deg, rgba(5, 8, 20, 0.55) 0%, rgba(5, 8, 20, 0.25) 45%, rgba(5, 8, 20, 0.72) 100%);
+    }
+
+    .title-card {
+      max-width: min(600px, 94vw);
+      text-align: center;
+      background: rgba(8, 13, 28, 0.82);
+      border: 1.5px solid rgba(245, 191, 91, 0.55);
+      border-radius: 16px;
+      padding: 28px 26px 24px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.65), 0 0 36px rgba(245, 191, 91, 0.14);
+    }
+
+    .mission-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      font-size: clamp(28px, 5.2vw, 46px);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: 0.04em;
+      margin: 0 0 8px;
+      background: linear-gradient(180deg, #fff4d2 0%, #f5bf5b 65%, #d67a22 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+    }
+
+    .title-sub {
+      font-size: clamp(14px, 2.2vw, 17px);
+      color: var(--text-dim);
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .title-meta {
+      font-size: 13px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 12px;
+    }
+
+    .title-meta span strong {
+      color: var(--gold-bright);
+      font-family: var(--font-mono);
+    }
+
+    /* Dialog / Briefing / Complete Cards */
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: rgba(9, 14, 31, 0.96);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--gold-bright);
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-main);
+      margin: 0 0 14px;
+    }
+
+    .real-world-box {
+      background: rgba(77, 226, 255, 0.08);
+      border-left: 3px solid var(--cyan);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #d6e9f8;
+    }
+
+    .real-world-box strong {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    .badge-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .badge-hero img {
+      width: 92px;
+      height: 92px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 14px rgba(245, 191, 91, 0.45));
+      flex-shrink: 0;
+    }
+
+    .checkmark-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(62, 240, 168, 0.16);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .stat-box .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .stat-box .stat-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: var(--gold-bright);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Dive Map Grid */
+    .dive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .dive-cell {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text-main);
+      font-family: var(--font-display);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .dive-cell:hover:not(:disabled) {
+      border-color: var(--gold-bright);
+      transform: translateY(-2px);
+    }
+
+    .dive-cell.completed {
+      border-color: rgba(62, 240, 168, 0.65);
+      background: rgba(62, 240, 168, 0.12);
+    }
+
+    .dive-cell.current {
+      border-color: var(--gold-bright);
+      background: rgba(245, 191, 91, 0.22);
+    }
+
+    .dive-cell.finale {
+      border-color: var(--amber);
+    }
+
+    .dive-cell:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .dive-num {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .dive-tag {
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    /* Glossary List */
+    .glossary-item {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      color: var(--gold-bright);
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    /* Compact responsive adjustments for small phones */
+    @media (max-width: 720px) {
+      .hud-plate {
+        padding: 6px 9px;
+      }
+      .bar-group {
+        min-width: 98px;
+      }
+      .hud-dive-tag {
+        min-width: 96px;
+      }
+      #mass-plate {
+        display: none;
+      }
+      #telemetry-gauge-card {
+        min-width: 146px;
+        padding: 6px 8px;
+      }
+      #telemetry-gauge-svg {
+        width: 132px;
+        height: 74px;
+      }
+      .btn-sm {
+        padding: 6px 8px;
+        font-size: 12px;
+      }
+      .badge-hero {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <div style="display:flex; flex-direction:column; width:100%; gap:6px;">
+      <!-- TOP HUD -->
+      <div id="hud-top" class="hidden">
+        <div class="hud-cluster">
+          <div class="hud-plate hud-dive-tag">
+            <span class="hud-label" id="hud-dive-num">DIVE 01 / 22</span>
+            <span class="hud-value" id="hud-dive-name">Gap Entry</span>
+          </div>
+
+          <div class="hud-plate bar-group">
+            <div class="bar-header">
+              <span>Hull</span>
+              <strong id="hud-hull-val">100%</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill hull" id="hud-hull-bar" style="width:100%"></div></div>
+          </div>
+
+          <div class="hud-plate bar-group">
+            <div class="bar-header">
+              <span>Ring Mass</span>
+              <strong id="hud-science-val">0%</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill science" id="hud-science-bar" style="width:0%"></div></div>
+          </div>
+
+          <div class="hud-plate bar-group">
+            <div class="bar-header">
+              <span>Corridor</span>
+              <strong id="hud-dist-val">0%</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill progress" id="hud-dist-bar" style="width:0%"></div></div>
+          </div>
+
+          <div class="hud-plate hud-dive-tag" id="mass-plate">
+            <span class="hud-label">Est. Ring Mass</span>
+            <span class="hud-value" id="hud-mass-est">Scanning...</span>
+          </div>
+        </div>
+
+        <div class="hud-cluster">
+          <button class="btn btn-sm interactive" id="btn-glossary" title="Mission Field Guide">Guide</button>
+          <button class="btn btn-sm interactive" id="btn-map-hud" title="22 Proximal Dives">Dives</button>
+          <button class="btn btn-sm interactive" id="btn-mute" title="Toggle Audio">Audio: On</button>
+        </div>
+      </div>
+
+      <!-- TOP-DOCKED DYNAMIC BANNERS -->
+      <div style="display:flex; flex-direction:column; align-items:center; width:100%;">
+        <div id="tutorial-banner" class="hidden">
+          <div id="tutorial-step-tag">FLIGHT TUTORIAL</div>
+          <div id="tutorial-text"></div>
+        </div>
+        <div id="storm-alert" class="hidden">⚡ MAGNETIC STORM — TELEMETRY JITTER ⚡</div>
+      </div>
+    </div>
+
+    <!-- LAUNCH BAR (Pre-Dive Aim Phase) -->
+    <div id="launch-bar" class="hidden interactive">
+      <div id="launch-title" style="font-weight:700; color:var(--gold-bright); font-size:16px;">DIVE 01 READY — SET ENTRY TRAJECTORY</div>
+      <div class="launch-sub" id="launch-sub">Use W/S or ↑/↓ (or drag) to aim entry height, then launch into the 2,000-km gap.</div>
+      <button class="btn btn-primary" id="btn-launch-dive">Launch Dive</button>
+    </div>
+
+    <!-- BOTTOM HUD -->
+    <div id="hud-bottom" class="hidden">
+      <div class="hud-plate" id="controls-hint">
+        <strong>Steer:</strong> W/S or ↑/↓ &nbsp;•&nbsp; <strong>HGA Shield:</strong> A/D, ←/→ or Mouse Aim
+      </div>
+
+      <div id="touch-controls" class="interactive">
+        <button class="touch-btn" id="btn-dish-up" aria-label="Rotate Antenna Up">↺<span style="font-size:10px">DISH</span></button>
+        <button class="touch-btn" id="btn-dish-down" aria-label="Rotate Antenna Down">↻<span style="font-size:10px">DISH</span></button>
+      </div>
+
+      <!-- ANALOG NEEDLE TELEMETRY GAUGE -->
+      <div class="hud-plate" id="telemetry-gauge-card">
+        <div class="gauge-status-row">
+          <span class="hud-label" style="margin:0;">Gravity Tug</span>
+          <span class="gauge-pill" id="gauge-status-pill">STANDBY</span>
+        </div>
+        <svg id="telemetry-gauge-svg" viewBox="0 0 180 96" aria-label="Analog Gravity Telemetry Gauge">
+          <!-- Outer dial arcs -->
+          <path d="M 16 86 A 74 74 0 0 1 164 86" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10" stroke-linecap="round" />
+          <!-- Left danger (D-Ring) -->
+          <path d="M 16 86 A 74 74 0 0 1 39 32" fill="none" stroke="#ff5768" stroke-width="8" stroke-linecap="round" />
+          <!-- Right danger (Saturn atmosphere) -->
+          <path d="M 141 32 A 74 74 0 0 1 164 86" fill="none" stroke="#ff5768" stroke-width="8" stroke-linecap="round" />
+          <!-- Amber drift zones -->
+          <path d="M 43 29 A 74 74 0 0 1 68 15" fill="none" stroke="#f5bf5b" stroke-width="8" />
+          <path d="M 112 15 A 74 74 0 0 1 137 29" fill="none" stroke="#f5bf5b" stroke-width="8" />
+          <!-- Center optimal Gravity Lock zone -->
+          <path d="M 71 14 A 74 74 0 0 1 109 14" fill="none" stroke="#3ef0a8" stroke-width="10" stroke-linecap="round" />
+          <!-- Tick marks -->
+          <line x1="90" y1="6" x2="90" y2="20" stroke="#ffe29a" stroke-width="2" />
+          <line x1="28" y1="54" x2="38" y2="59" stroke="#a9b8d4" stroke-width="1.5" />
+          <line x1="152" y1="54" x2="142" y2="59" stroke="#a9b8d4" stroke-width="1.5" />
+          <!-- Labels -->
+          <text x="14" y="95" fill="#a9b8d4" font-size="9" font-family="Space Mono, monospace">RING</text>
+          <text x="132" y="95" fill="#f5bf5b" font-size="9" font-family="Space Mono, monospace">SATURN</text>
+          <!-- Needle -->
+          <g id="gauge-needle" transform="rotate(0 90 86)">
+            <line x1="90" y1="86" x2="90" y2="22" stroke="#ffe29a" stroke-width="3" stroke-linecap="round" />
+            <circle cx="90" cy="86" r="6" fill="#f5bf5b" stroke="#090e1e" stroke-width="2" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="mission-kicker">NASA / ESA Cassini-Huygens • 2017 Grand Finale</div>
+      <h1 class="title-main">Cassini's Grand Finale</h1>
+      <p class="title-sub">
+        Thread 22 daring proximal dives through the razor-narrow 2,000-km gap between Saturn's cloud tops and its innermost D-ring. Angle your High-Gain Antenna as a dust shield, weigh the rings with gravity telemetry, and execute the final plunge to protect Enceladus!
+      </p>
+      <div class="title-actions">
+        <button class="btn btn-primary" id="btn-start-mission">Start Mission</button>
+        <button class="btn" id="btn-title-map">22 Dives Map</button>
+        <button class="btn" id="btn-title-guide">Field Guide</button>
+      </div>
+      <div class="title-meta">
+        <span>Completed: <strong id="title-completed">0 / 22</strong></span>
+        <span>Ring Mass Data: <strong id="title-mass">0%</strong></span>
+        <span>Best Score: <strong id="title-score">0</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT BRIEFING MODAL -->
+  <div id="concept-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" id="concept-kicker">MISSION BRIEFING</div>
+      <h2 class="modal-title" id="concept-title"></h2>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="real-world-box">
+        <strong>Real-World NASA / ESA Mission Link</strong>
+        <span id="concept-realworld"></span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-concept-ok">Got It — Fly!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIVE COMPLETE / VICTORY MODAL -->
+  <div id="complete-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="badge-hero">
+        <img id="complete-badge-img" src="assets/sprites/badge_complete.png" alt="Mission Success Badge">
+        <div>
+          <div class="checkmark-pill" id="complete-check-pill">✓ TELEMETRY VERIFIED</div>
+          <h2 class="modal-title" id="complete-title" style="margin-bottom:4px;">Dive 01 Complete!</h2>
+          <p class="modal-body" id="complete-desc" style="margin:0; font-size:14px; color:var(--text-dim);"></p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Ring Mass Confidence</div>
+          <div class="stat-val" id="stat-confidence">0%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Dust Deflected (HGA)</div>
+          <div class="stat-val" id="stat-deflected">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Hull Integrity</div>
+          <div class="stat-val" id="stat-hull">100%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Cumulative Ring Mass</div>
+          <div class="stat-val" id="stat-cum-mass">—</div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" id="btn-complete-replay">Replay Dive</button>
+        <button class="btn btn-primary" id="btn-complete-next">Next Dive →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIVE FAILED / HULL CRITICAL MODAL -->
+  <div id="fail-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" style="color:var(--danger);">TELEMETRY SIGNAL LOST</div>
+      <h2 class="modal-title" id="fail-title">Hull Integrity Critical</h2>
+      <p class="modal-body" id="fail-reason"></p>
+      <div class="real-world-box">
+        <strong>Flight Controller Tip</strong>
+        <span id="fail-tip">Keep Cassini's white High-Gain Antenna dish pointed directly into incoming ring-dust bands, and steer gently along the glowing center gravity band.</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-fail-map">Dive Map</button>
+        <button class="btn btn-primary" id="btn-fail-retry">Retry Dive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 22 DIVES MAP MODAL -->
+  <div id="map-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">GRAND FINALE ORBITAL CAMPAIGN</div>
+      <h2 class="modal-title">Select Proximal Dive (1–22)</h2>
+      <p class="modal-body" style="font-size:14px; margin-bottom:8px;">
+        Each proximal orbit threads closer between Saturn's cloud tops and the innermost D-ring, culminating in Dive 22's intentional plunge to protect Enceladus.
+      </p>
+      <div class="dive-grid" id="dive-grid"></div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-map-unlock-all" title="Unlock all 22 dives for classroom exploration">Classroom Mode: Unlock All</button>
+        <button class="btn btn-primary" id="btn-map-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIELD GUIDE / GLOSSARY MODAL -->
+  <div id="glossary-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">K–12 MISSION FIELD GUIDE</div>
+      <h2 class="modal-title">Cassini Science &amp; Engineering</h2>
+      <div id="glossary-list"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-glossary-close">Resume Flight</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

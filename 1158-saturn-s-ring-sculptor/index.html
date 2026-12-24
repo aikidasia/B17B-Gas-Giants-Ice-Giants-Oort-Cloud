@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Saturn's Ring Sculptor</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060918;
+      --bg-indigo: #0d1330;
+      --panel-bg: rgba(11, 16, 40, 0.86);
+      --panel-border: rgba(242, 193, 90, 0.38);
+      --panel-border-strong: rgba(242, 193, 90, 0.72);
+      --ivory: #f8f2e2;
+      --ivory-dim: #c9c3b8;
+      --gold: #f2c15a;
+      --gold-bright: #ffe18f;
+      --cyan: #8ec5ff;
+      --dust-purple: #8f7fb8;
+      --success: #6ee7b7;
+      --font-ui: 'ChakraPetch', system-ui, -apple-system, sans-serif;
+      --font-mono: 'SpaceMono', ui-monospace, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--ivory);
+      font-family: var(--font-ui);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(13, 19, 48, 0.35) 0%, rgba(6, 9, 24, 0.82) 72%);
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 28px 30px;
+      border-radius: 18px;
+      background: rgba(9, 13, 34, 0.82);
+      border: 1px solid rgba(242, 193, 90, 0.45);
+      box-shadow: 0 0 48px rgba(242, 193, 90, 0.14), 0 18px 40px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      color: var(--ivory);
+      text-shadow: 0 0 24px rgba(242, 193, 90, 0.35);
+      margin-bottom: 12px;
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.5;
+      color: var(--ivory-dim);
+      margin-bottom: 22px;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #12101e;
+      background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 100%);
+      border: 1px solid #fff3cf;
+      border-radius: 12px;
+      padding: 12px 26px;
+      min-height: 46px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(242, 193, 90, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 0 30px rgba(255, 225, 143, 0.6);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.05em;
+      color: var(--ivory);
+      background: rgba(20, 28, 66, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      background: rgba(34, 46, 98, 0.92);
+      border-color: var(--gold);
+      outline: none;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-left-spacer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(440px, 56vw);
+    }
+
+    .mission-banner {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .mission-step-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .mission-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--ivory);
+    }
+
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      backdrop-filter: blur(6px);
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      min-width: 66px;
+    }
+
+    .telemetry-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ivory-dim);
+    }
+
+    .telemetry-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--gold-bright);
+    }
+
+    .telemetry-value.cyan {
+      color: var(--cyan);
+    }
+
+    .telemetry-value.dust {
+      color: #c8b6f2;
+    }
+
+    .hud-tools-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ivory);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 0 12px;
+      min-height: 44px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hud-btn:hover, .hud-btn.active {
+      border-color: var(--gold-bright);
+      background: rgba(34, 44, 88, 0.92);
+      box-shadow: 0 0 14px rgba(242, 193, 90, 0.25);
+    }
+
+    .hud-btn.pulse-attention {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 18px rgba(255, 225, 143, 0.55);
+      animation: goldPulse 1.6s infinite ease-in-out;
+    }
+
+    @keyframes goldPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(255, 225, 143, 0.35); }
+      50% { box-shadow: 0 0 24px rgba(255, 225, 143, 0.8); }
+    }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .moon-dock {
+      display: flex;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px;
+      backdrop-filter: blur(8px);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .moon-card {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 142px;
+      min-height: 52px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: rgba(18, 25, 56, 0.78);
+      border: 1px solid rgba(242, 193, 90, 0.25);
+      color: var(--ivory);
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-ui);
+      transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+    }
+
+    .moon-card:hover {
+      border-color: var(--gold);
+      background: rgba(28, 38, 82, 0.9);
+    }
+
+    .moon-card.selected {
+      border-color: var(--gold-bright);
+      background: rgba(54, 48, 30, 0.85);
+      box-shadow: 0 0 16px rgba(242, 193, 90, 0.32);
+    }
+
+    .moon-card.placed {
+      border-color: rgba(110, 231, 183, 0.55);
+    }
+
+    .moon-card.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .moon-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(255, 230, 160, 0.5);
+    }
+
+    .moon-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .moon-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ivory);
+    }
+
+    .moon-sub {
+      font-size: 11px;
+      color: var(--ivory-dim);
+    }
+
+    .action-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .ripple-trigger-btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: #161124;
+      background: linear-gradient(135deg, #ffe799 0%, #f2c15a 100%);
+      border: 1px solid #fff5d6;
+      border-radius: 12px;
+      padding: 10px 16px;
+      min-height: 46px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(255, 225, 143, 0.6);
+      animation: goldPulse 1.3s infinite ease-in-out;
+    }
+
+    /* Ring Age & Dust Estimator Instrument Panel */
+    .side-panel {
+      position: fixed;
+      right: calc(14px + var(--safe-right));
+      top: calc(114px + var(--safe-top));
+      width: min(330px, calc(100vw - 28px));
+      max-height: calc(100dvh - 210px);
+      overflow-y: auto;
+      background: rgba(10, 14, 36, 0.94);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(10px);
+      z-index: 22;
+      pointer-events: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .icon-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(24, 32, 70, 0.8);
+      color: var(--ivory);
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .meter-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+      color: var(--ivory-dim);
+    }
+
+    .meter-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--ivory) 0%, var(--gold) 45%, #8f7fb8 100%);
+      transition: width 0.2s ease;
+    }
+
+    .estimator-formula {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan);
+      background: rgba(18, 28, 64, 0.75);
+      border: 1px solid rgba(142, 197, 255, 0.25);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .age-slider {
+      width: 100%;
+      accent-color: var(--gold);
+      margin-bottom: 10px;
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .feedback-box {
+      font-size: 13px;
+      line-height: 1.4;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ivory);
+      margin-top: 10px;
+    }
+
+    .feedback-box.success {
+      background: rgba(110, 231, 183, 0.14);
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      color: var(--success);
+    }
+
+    /* Concept Pop-up Dialogue & Field Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(5, 8, 22, 0.62);
+      backdrop-filter: blur(4px);
+      pointer-events: auto;
+    }
+
+    .concept-card {
+      max-width: 480px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: rgba(11, 16, 40, 0.96);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 0 38px rgba(242, 193, 90, 0.22), 0 18px 42px rgba(0, 0, 0, 0.65);
+    }
+
+    .concept-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .concept-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      margin-bottom: 10px;
+    }
+
+    .concept-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--ivory);
+      margin-bottom: 14px;
+    }
+
+    .concept-fact {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ivory-dim);
+      background: rgba(242, 193, 90, 0.1);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 8px 8px 0;
+      padding: 9px 12px;
+      margin-bottom: 16px;
+    }
+
+    .concept-fact strong {
+      color: var(--gold-bright);
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .guide-entry {
+      background: rgba(20, 28, 64, 0.72);
+      border: 1px solid rgba(242, 193, 90, 0.24);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .guide-entry h4 {
+      font-size: 15px;
+      color: var(--gold-bright);
+      margin-bottom: 4px;
+    }
+
+    .guide-entry p {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ivory-dim);
+    }
+
+    /* Toast notification */
+    #toast-banner {
+      position: fixed;
+      left: 50%;
+      bottom: calc(84px + var(--safe-bottom));
+      transform: translateX(-50%);
+      z-index: 30;
+      background: rgba(14, 20, 48, 0.94);
+      border: 1px solid var(--gold-bright);
+      color: var(--gold-bright);
+      padding: 7px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 0 24px rgba(242, 193, 90, 0.3);
+      pointer-events: none;
+      display: none;
+      max-width: min(440px, 86vw);
+      text-align: center;
+    }
+
+    #toast-banner.visible {
+      display: block;
+    }
+
+    /* Responsive adjustments for mobile portrait & compact landscape */
+    @media (max-width: 760px) {
+      #ui-root {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+
+      .hud-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+
+      .hud-left-spacer {
+        max-width: 100%;
+        padding-left: 44px; /* Keep clear of top-left host Play menu on phones */
+      }
+
+      .hud-right {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+      }
+
+      .telemetry-strip {
+        gap: 8px;
+        padding: 5px 9px;
+      }
+
+      .telemetry-item {
+        min-width: 52px;
+      }
+
+      .telemetry-value {
+        font-size: 13px;
+      }
+
+      .mission-banner {
+        padding: 7px 10px;
+      }
+
+      .mission-text {
+        font-size: 13px;
+      }
+
+      .hud-bottom {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 6px;
+      }
+
+      .moon-dock {
+        justify-content: space-between;
+        padding: 6px;
+        gap: 5px;
+      }
+
+      .moon-card {
+        min-width: 0;
+        padding: 6px 6px;
+        gap: 6px;
+        flex: 1;
+      }
+
+      .moon-dot {
+        width: 18px;
+        height: 18px;
+      }
+
+      .moon-name {
+        font-size: 13px;
+      }
+
+      #toast-banner {
+        bottom: calc(138px + var(--safe-bottom));
+      }
+
+      .side-panel {
+        top: auto;
+        bottom: calc(82px + var(--safe-bottom));
+        left: 8px;
+        right: 8px;
+        width: auto;
+        max-height: 56dvh;
+      }
+    }
+
+    @media (max-height: 440px) {
+      .hud-top {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+      .hud-left-spacer {
+        max-width: 48vw;
+        padding-left: 44px;
+      }
+      .mission-step-tag {
+        display: none;
+      }
+      .hud-bottom {
+        flex-direction: row;
+        align-items: flex-end;
+      }
+      .moon-card {
+        min-height: 44px;
+        padding: 5px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Saturn's Ring Sculptor orbital simulation"></canvas>
+
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Astronomy Orbital Lab • Saturn System</div>
+      <h1 class="title-heading">SATURN'S RING SCULPTOR</h1>
+      <p class="title-subtitle">
+        Saturn's rings stretch 282,000 km across space yet stay barely 10 meters thick.
+        Place tiny shepherd moons inside the icy gaps, sculpt towering vertical ice-wave wakes,
+        and sweep away micrometeorite dust with golden resonance ripples!
+      </p>
+      <div class="title-actions">
+        <button id="btn-start-mission" class="btn-primary" type="button">Start Mission</button>
+        <button id="btn-start-sandbox" class="btn-secondary" type="button">Free-Sculpt Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ui-root" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left-spacer">
+        <div id="mission-banner" class="mission-banner interactive">
+          <div id="mission-step-tag" class="mission-step-tag">Mission 1 of 4</div>
+          <div id="mission-text" class="mission-text">Select Pan below and click inside the Encke Gap to sculpt your first ice-wave wake.</div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="telemetry-strip interactive" aria-label="Ring telemetry">
+          <div class="telemetry-item">
+            <span class="telemetry-label">Wave Height</span>
+            <span id="tel-wave" class="telemetry-value cyan">0.0 km</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Dust Darkening</span>
+            <span id="tel-dust" class="telemetry-value dust">18%</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Est. Age</span>
+            <span id="tel-age" class="telemetry-value">216 Myr</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Score</span>
+            <span id="tel-score" class="telemetry-value">0</span>
+          </div>
+        </div>
+
+        <div class="hud-tools-row interactive">
+          <button id="btn-age-tool" class="hud-btn" type="button" title="Ring Age &amp; Dust Estimator">Ring Age Lab</button>
+          <button id="btn-guide" class="hud-btn" type="button" title="K-12 Astronomy Field Guide">Field Guide</button>
+          <button id="btn-mute" class="hud-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">SFX On</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="moon-dock" class="moon-dock interactive" aria-label="Shepherd Moons"></div>
+
+      <div class="action-cluster interactive">
+        <button id="btn-trigger-ripple" class="ripple-trigger-btn hidden" type="button">Release Golden Ripple</button>
+        <button id="btn-dust-burst" class="hud-btn hidden" type="button" title="Add Micrometeorite Dust Shower">+ Dust Shower</button>
+        <button id="btn-speed" class="hud-btn" type="button" title="Toggle Orbital Speed">1x Speed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ring Age & Dust Estimator Instrument Panel -->
+  <aside id="age-panel" class="side-panel hidden" aria-label="Ring Age and Dust Estimator">
+    <div class="panel-header">
+      <h2 class="panel-title">Ring Age &amp; Dust Estimator</h2>
+      <button id="btn-close-age" class="icon-close-btn" type="button" aria-label="Close">✕</button>
+    </div>
+
+    <div class="meter-row">
+      <span>Pure Water-Ice Brightness</span>
+      <strong id="est-ice-pct">82%</strong>
+    </div>
+    <div class="meter-bar">
+      <div id="est-dust-bar" class="meter-fill" style="width: 18%"></div>
+    </div>
+
+    <div class="estimator-formula">
+      <div>Measured Dust Darkening: <strong id="est-dust-val">18.0%</strong></div>
+      <div>Cassini Dust-Age Rule: <strong>Age ≈ Dust% × 12 Myr</strong></div>
+    </div>
+
+    <div class="slider-label">
+      <span>Your Ring Age Estimate:</span>
+      <strong id="est-slider-val" style="color: var(--gold-bright); font-family: var(--font-mono);">200 Myr</strong>
+    </div>
+    <input id="age-slider" class="age-slider" type="range" min="0" max="1000" step="10" value="200">
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <button id="btn-calibrate" class="btn-primary" type="button" style="flex: 1; font-size: 14px; padding: 10px 14px;">Calibrate Age</button>
+    </div>
+
+    <div id="est-feedback" class="feedback-box">
+      Slide to match <strong>Dust% × 12 Million Years</strong>, then click Calibrate Age to log your planetary science measurement!
+    </div>
+  </aside>
+
+  <!-- Auto-triggered Concept Pop-up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+    <div class="concept-card">
+      <div id="concept-tag" class="concept-tag">New Discovery</div>
+      <h3 id="concept-title" class="concept-title">Shepherd Moons</h3>
+      <p id="concept-body" class="concept-body"></p>
+      <div id="concept-fact" class="concept-fact"></div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="btn-concept-ok" class="btn-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Guide Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-heading">
+    <div class="concept-card">
+      <div class="panel-header">
+        <div>
+          <div class="concept-tag">K–12 Planetary Science Glossary</div>
+          <h3 id="guide-heading" class="concept-title" style="margin-bottom: 0;">Saturn Ring Field Guide</h3>
+        </div>
+        <button id="btn-close-guide" class="icon-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="guide-list" class="guide-list"></div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="btn-guide-done" class="btn-secondary" type="button">Back to Rings</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

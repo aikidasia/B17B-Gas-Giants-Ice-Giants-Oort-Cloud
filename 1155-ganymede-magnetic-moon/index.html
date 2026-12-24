@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Ganymede: Magnetic Moon</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(7, 17, 36, 0.84);
+      --bg-panel-solid: rgba(8, 20, 42, 0.95);
+      --border-cyan: rgba(72, 224, 255, 0.34);
+      --border-bright: rgba(112, 244, 255, 0.65);
+      --accent-cyan: #48e5ff;
+      --accent-mint: #42ffb8;
+      --accent-gold: #ffbe3d;
+      --accent-danger: #ff5b62;
+      --text-main: #eef7ff;
+      --text-muted: #9bc0df;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #02050c;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== TITLE OVERLAY ===== */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 24px 20px calc(28px + var(--safe-bottom));
+      pointer-events: none;
+      z-index: 20;
+      background: linear-gradient(180deg, rgba(2, 6, 16, 0.05) 0%, rgba(2, 6, 16, 0.15) 55%, rgba(2, 6, 16, 0.72) 100%);
+    }
+
+    .title-card {
+      pointer-events: auto;
+      max-width: 520px;
+      width: 100%;
+      padding: 20px 26px;
+      border-radius: 18px;
+      background: rgba(6, 16, 35, 0.84);
+      border: 1px solid var(--border-bright);
+      box-shadow: 0 0 42px rgba(48, 214, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--accent-mint);
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(72, 229, 255, 0.45);
+    }
+
+    .title-sub {
+      margin: 0 0 22px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 1px solid #7df5ff;
+      background: linear-gradient(135deg, #1698cc 0%, #24d6c8 100%);
+      color: #031320;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.8px;
+      padding: 12px 26px;
+      min-height: 46px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(46, 225, 255, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 0 28px rgba(66, 255, 210, 0.55);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border-cyan);
+      background: rgba(14, 34, 68, 0.82);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 18px;
+      min-height: 44px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      border-color: var(--accent-cyan);
+      background: rgba(24, 54, 102, 0.92);
+      outline: none;
+    }
+
+    /* ===== HUD ROOT ===== */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Top Bar */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-mission-box {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      padding: 8px 14px;
+      min-width: 240px;
+      max-width: 420px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-mission-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .phase-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #031524;
+      background: var(--accent-cyan);
+      padding: 2px 7px;
+      border-radius: 5px;
+      letter-spacing: 0.5px;
+    }
+
+    .score-chip {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-gold);
+    }
+
+    .phase-goal {
+      font-size: 13px;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+
+    .data-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .data-bar-track {
+      flex: 1;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .data-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-mint));
+      transition: width 0.25s ease;
+    }
+
+    .data-text {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-mint);
+      white-space: nowrap;
+    }
+
+    /* Telemetry + Quick Actions */
+    .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-gauges {
+      pointer-events: auto;
+      display: flex;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .gauge-item {
+      min-width: 78px;
+    }
+
+    .gauge-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .gauge-head strong {
+      color: var(--text-main);
+    }
+
+    .mini-bar-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+    .mini-bar-fill.ok { background: var(--accent-mint); }
+    .mini-bar-fill.cyan { background: var(--accent-cyan); }
+    .mini-bar-fill.warn { background: var(--accent-gold); }
+    .mini-bar-fill.danger { background: var(--accent-danger); }
+
+    .hud-actions {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      appearance: none;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 11px;
+      min-height: 38px;
+      border-radius: 9px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .hud-btn:hover { border-color: var(--accent-cyan); }
+    .hud-btn.muted { color: var(--text-muted); border-color: rgba(255,255,255,0.2); }
+
+    /* Status Banner */
+    .hud-banner {
+      align-self: center;
+      margin-top: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      text-align: center;
+      max-width: 92vw;
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-cyan);
+      background: rgba(6, 18, 38, 0.88);
+    }
+    .hud-banner.tone-success { border-color: var(--accent-mint); color: var(--accent-mint); }
+    .hud-banner.tone-warn { border-color: var(--accent-gold); color: var(--accent-gold); }
+    .hud-banner.tone-alert {
+      border-color: #ff9c38;
+      background: rgba(66, 22, 12, 0.92);
+      color: #ffd388;
+      box-shadow: 0 0 18px rgba(255, 130, 50, 0.45);
+    }
+
+    /* Layer Inspector Pill */
+    #layer-card {
+      pointer-events: auto;
+      position: fixed;
+      right: calc(16px + var(--safe-right));
+      top: 96px;
+      width: 270px;
+      max-width: calc(100vw - 32px);
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-bright);
+      border-radius: 13px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      z-index: 15;
+    }
+
+    .layer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .layer-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .layer-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+
+    .layer-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .layer-depth {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+    }
+
+    .layer-summary {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text-main);
+      margin: 0 0 8px;
+    }
+
+    .layer-fact {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--accent-mint);
+      background: rgba(66, 255, 184, 0.08);
+      border-left: 2px solid var(--accent-mint);
+      padding: 5px 8px;
+      border-radius: 4px;
+      margin: 0;
+    }
+
+    .icon-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    /* Bottom Control Docks */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .dock-panel {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 13px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .core-dock {
+      width: 280px;
+      max-width: 100%;
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .dock-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: var(--accent-cyan);
+    }
+
+    .status-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .status-pill.optimal { background: rgba(66, 255, 184, 0.18); color: var(--accent-mint); border: 1px solid var(--accent-mint); }
+    .status-pill.cold { background: rgba(110, 175, 255, 0.2); color: #90c8ff; border: 1px solid #7abaff; }
+    .status-pill.hot { background: rgba(255, 100, 60, 0.22); color: #ff8e66; border: 1px solid #ff6b42; }
+
+    .temp-gauge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .temp-track {
+      position: relative;
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4b8dff 0%, #4b8dff 38%, #34e89e 42%, #34e89e 68%, #ff6536 74%, #ff3b3b 100%);
+    }
+
+    .temp-marker {
+      position: absolute;
+      top: -3px;
+      width: 4px;
+      height: 14px;
+      background: #ffffff;
+      border-radius: 2px;
+      box-shadow: 0 0 8px #ffffff;
+      transform: translateX(-50%);
+    }
+
+    .temp-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      min-width: 28px;
+      text-align: right;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .slider-row:last-child { margin-bottom: 0; }
+
+    .slider-row label {
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+      height: 20px;
+    }
+
+    .slider-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      text-align: right;
+      color: var(--text-main);
+    }
+
+    /* Shield & Orbit Dock */
+    .shield-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 255px;
+    }
+    .shield-dock.flare-alert {
+      border-color: #ffaa40;
+      box-shadow: 0 0 22px rgba(255, 160, 50, 0.38);
+    }
+
+    .shield-seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      background: rgba(14, 30, 58, 0.85);
+      border: 1px solid rgba(110, 190, 255, 0.28);
+      color: var(--text-muted);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 6px;
+      min-height: 38px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .seg-btn.selected {
+      background: rgba(48, 214, 255, 0.24);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: inset 0 0 10px rgba(72, 229, 255, 0.25);
+    }
+
+    .btn-stabilize {
+      appearance: none;
+      width: 100%;
+      background: rgba(20, 62, 74, 0.85);
+      border: 1px solid var(--accent-mint);
+      color: var(--accent-mint);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 12px;
+      min-height: 40px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .btn-stabilize.active {
+      background: var(--accent-mint);
+      color: #031914;
+    }
+
+    .controls-hint {
+      width: 100%;
+      text-align: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: rgba(168, 206, 238, 0.72);
+      margin-top: 2px;
+    }
+
+    /* ===== NON-BLOCKING EDUCATIONAL COACH CARD ===== */
+    .coach-overlay {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      right: calc(14px + var(--safe-right));
+      width: 310px;
+      max-width: calc(100vw - 28px);
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .coach-card {
+      pointer-events: auto;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6), 0 0 18px rgba(72, 229, 255, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    .coach-card .popup-title {
+      font-size: 17px;
+      margin: 0 0 6px;
+    }
+
+    .coach-card .popup-body {
+      font-size: 13px;
+      line-height: 1.4;
+      margin: 0 0 10px;
+    }
+
+    .coach-card .popup-note {
+      font-size: 11.5px;
+      line-height: 1.35;
+      padding: 6px 9px;
+      margin-bottom: 12px;
+    }
+
+    .coach-card .btn-primary,
+    .coach-card .btn-secondary {
+      min-height: 36px;
+      padding: 7px 14px;
+      font-size: 13px;
+    }
+
+    /* ===== MODALS (Glossary, End Screen) ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 7, 18, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 490px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .popup-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-mint);
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .popup-title {
+      margin: 0 0 10px;
+      font-size: 22px;
+      color: #ffffff;
+    }
+
+    .popup-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .popup-note {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #c8f3ff;
+      background: rgba(72, 229, 255, 0.1);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 8px 11px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Glossary */
+    .glossary-card {
+      max-width: 560px;
+    }
+
+    .glossary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(14, 30, 56, 0.72);
+      border: 1px solid rgba(100, 195, 255, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .glossary-term {
+      font-weight: 700;
+      font-size: 15px;
+      color: #ffffff;
+    }
+
+    .glossary-cat {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(72, 229, 255, 0.14);
+      color: var(--accent-cyan);
+    }
+    .glossary-cat.cat-geology { background: rgba(255, 190, 61, 0.16); color: var(--accent-gold); }
+    .glossary-cat.cat-space-mission { background: rgba(66, 255, 184, 0.16); color: var(--accent-mint); }
+
+    .glossary-def {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    /* End Screen */
+    .end-title {
+      margin: 0 0 10px;
+      font-size: 26px;
+      text-align: center;
+    }
+    .end-title.victory { color: var(--accent-mint); }
+    .end-title.gameover { color: var(--accent-danger); }
+
+    .end-subtitle {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-main);
+      text-align: center;
+    }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .end-stat {
+      background: rgba(14, 32, 60, 0.78);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .end-stat span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .end-stat strong {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    /* ===== RESPONSIVE MOBILE / COMPACT LAYOUT ===== */
+    @media (max-width: 780px) {
+      #hud-root {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .hud-mission-box {
+        min-width: 0;
+        flex: 1 1 200px;
+        padding: 6px 10px;
+      }
+      .phase-goal {
+        font-size: 12px;
+      }
+      .hud-gauges {
+        padding: 5px 8px;
+        gap: 8px;
+      }
+      .gauge-item {
+        min-width: 64px;
+      }
+      .hud-btn {
+        min-height: 44px;
+        padding: 8px 10px;
+      }
+      .hud-bottom {
+        gap: 8px;
+      }
+      .core-dock, .shield-dock {
+        flex: 1 1 220px;
+        padding: 8px 10px;
+      }
+      .seg-btn, .btn-stabilize {
+        min-height: 44px;
+        font-size: 13px;
+      }
+      .controls-hint {
+        display: none;
+      }
+      #layer-card {
+        top: auto;
+        bottom: 180px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+      }
+      .coach-overlay {
+        top: calc(136px + var(--safe-top));
+        left: 10px;
+        right: 10px;
+        width: auto;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact phone landscape */
+      .hud-mission-box {
+        padding: 5px 9px;
+      }
+      .phase-goal {
+        display: none;
+      }
+      .core-dock {
+        width: 245px;
+        padding: 6px 9px;
+      }
+      .shield-dock {
+        min-width: 215px;
+        padding: 6px 9px;
+        gap: 5px;
+      }
+      .slider-row {
+        grid-template-columns: 92px 1fr 30px;
+        margin-bottom: 3px;
+      }
+      .seg-btn, .btn-stabilize {
+        min-height: 36px;
+        padding: 5px 6px;
+      }
+      .coach-overlay {
+        top: calc(52px + var(--safe-top));
+        right: calc(8px + var(--safe-right));
+        width: 300px;
+      }
+      .coach-card {
+        padding: 7px 10px;
+      }
+      .coach-card .popup-badge {
+        font-size: 9px;
+        margin-bottom: 2px;
+      }
+      .coach-card .popup-title {
+        font-size: 13px;
+        margin-bottom: 2px;
+      }
+      .coach-card .popup-body {
+        font-size: 10.5px;
+        line-height: 1.25;
+        margin-bottom: 5px;
+      }
+      .coach-card .popup-note {
+        display: none;
+      }
+      .coach-card .btn-primary,
+      .coach-card .btn-secondary {
+        min-height: 28px;
+        padding: 3px 10px;
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">ESA JUICE-INSPIRED PLANETARY SIM</div>
+      <h1 class="title-main">GANYMEDE:<br>MAGNETIC MOON</h1>
+      <p class="title-sub">
+        Balance Ganymede’s molten-iron core to power the Solar System’s only lunar magnetosphere,
+        steer your scientific orbiter through polar mini-auroras, and survive Jupiter’s solar flare surges.
+      </p>
+      <div class="title-actions">
+        <button id="btn-launch" class="btn-primary">LAUNCH MISSION</button>
+        <button id="btn-title-glossary" class="btn-secondary">FIELD GUIDE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE HUD -->
+  <div id="hud-root" class="hidden">
+    <div>
+      <div class="hud-top">
+        <div class="hud-mission-box">
+          <div class="hud-mission-row">
+            <span id="hud-phase-badge" class="phase-badge">PHASE 1/3</span>
+            <span class="score-chip">SCORE <strong id="hud-score-text">0</strong></span>
+          </div>
+          <div id="hud-phase-goal" class="phase-goal">Balance Core &amp; scan Science Zones</div>
+          <div class="data-bar-wrap">
+            <div class="data-bar-track"><div id="hud-data-fill" class="data-bar-fill"></div></div>
+            <span id="hud-data-text" class="data-text">0 / 300</span>
+          </div>
+        </div>
+
+        <div class="hud-right-group">
+          <div class="hud-gauges">
+            <div class="gauge-item">
+              <div class="gauge-head"><span>HULL</span><strong id="hud-integrity-val">100%</strong></div>
+              <div class="mini-bar-track"><div id="hud-integrity-bar" class="mini-bar-fill ok"></div></div>
+            </div>
+            <div class="gauge-item">
+              <div class="gauge-head"><span>FIELD</span><strong id="hud-mag-val">78%</strong></div>
+              <div class="mini-bar-track"><div id="hud-mag-bar" class="mini-bar-fill cyan"></div></div>
+            </div>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-glossary" class="hud-btn">GLOSSARY</button>
+            <button id="btn-help" class="hud-btn">TUTORIAL</button>
+            <button id="btn-mute" class="hud-btn">AUDIO ON</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:center;">
+        <div id="hud-banner" class="hud-banner hidden"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div>
+      <div class="hud-bottom">
+        <!-- Interior Core Lab -->
+        <div class="dock-panel core-dock">
+          <div class="dock-header">
+            <span class="dock-title">INTERIOR CORE LAB</span>
+            <span id="core-status-pill" class="status-pill optimal">OPTIMAL</span>
+          </div>
+          <div class="temp-gauge-row">
+            <div class="temp-track"><div id="core-temp-marker" class="temp-marker" style="left:55%;"></div></div>
+            <span id="core-temp-val" class="temp-val">55°</span>
+          </div>
+          <div class="slider-row">
+            <label for="slider-decay">Radioactive Decay</label>
+            <input id="slider-decay" type="range" min="0" max="100" value="52">
+            <span id="val-decay" class="slider-val">52%</span>
+          </div>
+          <div class="slider-row">
+            <label for="slider-tidal">Tidal Friction</label>
+            <input id="slider-tidal" type="range" min="0" max="100" value="48">
+            <span id="val-tidal" class="slider-val">48%</span>
+          </div>
+        </div>
+
+        <!-- Shield & Orbit Controls -->
+        <div id="shield-dock" class="dock-panel shield-dock">
+          <div class="dock-header">
+            <span class="dock-title">SHIELD REROUTE</span>
+            <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text-muted);">KEYS 1-3</span>
+          </div>
+          <div class="shield-seg">
+            <button id="shield-balanced" class="seg-btn selected">Balanced</button>
+            <button id="shield-probe" class="seg-btn">Probe</button>
+            <button id="shield-core" class="seg-btn">Core</button>
+          </div>
+          <button id="btn-stabilize" class="btn-stabilize">STABILIZE ORBIT (SPACE)</button>
+        </div>
+      </div>
+      <div id="hud-controls-hint" class="controls-hint">
+        WASD / Arrows or Drag to steer • SPACE: Stabilize • Click layers to inspect
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYER INSPECTOR CARD -->
+  <div id="layer-card" class="hidden">
+    <div class="layer-head">
+      <div class="layer-title-wrap">
+        <span id="layer-swatch" class="layer-swatch"></span>
+        <span id="layer-name" class="layer-name">Molten-Iron Core</span>
+      </div>
+      <button id="btn-layer-close" class="icon-close" aria-label="Close">×</button>
+    </div>
+    <div id="layer-depth" class="layer-depth">Center</div>
+    <p id="layer-summary" class="layer-summary"></p>
+    <p id="layer-fact" class="layer-fact"></p>
+  </div>
+
+  <!-- EDUCATIONAL POP-UP WIZARD (NON-BLOCKING COACH CARD) -->
+  <div id="popup-overlay" class="coach-overlay hidden">
+    <div class="coach-card">
+      <div id="popup-badge" class="popup-badge">MISSION BRIEFING</div>
+      <h2 id="popup-title" class="popup-title">Welcome to Ganymede!</h2>
+      <p id="popup-body" class="popup-body"></p>
+      <div id="popup-note" class="popup-note"></div>
+      <div class="modal-actions">
+        <button id="btn-popup-skip" class="btn-secondary">Skip</button>
+        <button id="btn-popup-next" class="btn-primary">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIELD GUIDE / GLOSSARY MODAL -->
+  <div id="glossary-overlay" class="modal-overlay hidden">
+    <div class="modal-card glossary-card">
+      <div class="glossary-header">
+        <div>
+          <div class="popup-badge">K-12 SCIENCE FIELD GUIDE</div>
+          <h2 class="popup-title" style="margin:0;">Ganymede Glossary</h2>
+        </div>
+        <button id="btn-glossary-close" class="btn-secondary">Close</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- VICTORY / GAME OVER MODAL -->
+  <div id="end-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h2 id="end-title" class="end-title victory">ORBITAL SURVEY COMPLETE!</h2>
+      <p id="end-subtitle" class="end-subtitle"></p>
+      <div id="end-stats" class="end-stats"></div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="btn-retry" class="btn-primary">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

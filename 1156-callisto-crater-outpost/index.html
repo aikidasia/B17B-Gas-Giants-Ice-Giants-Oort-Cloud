@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Callisto Crater Outpost — Jovian Mission Staging Sim</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- TITLE OVERLAY (over live Callisto Valhalla surface) -->
+  <div id="title-overlay" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-eyebrow">JOVIAN SYSTEM MISSION SIMULATOR · K–12 EDITION</div>
+      <h1 class="title-heading">CALLISTO CRATER OUTPOST</h1>
+      <p class="title-sub">
+        Site an automated radiation-safe staging hub on Callisto’s 4-billion-year-old Valhalla ice crust.
+        Balance low radiation shielding costs against longer Delta-v shuttle trips inward to Ganymede and Europa.
+      </p>
+      <div class="title-highlights">
+        <div class="hl-pill"><span class="hl-dot cyan"></span> 0.5 mSv/day Safe Radiation Zone</div>
+        <div class="hl-pill"><span class="hl-dot amber"></span> Delta-v Shuttles to Europa &amp; Ganymede</div>
+        <div class="hl-pill"><span class="hl-dot green"></span> Ice Core Sample Uploads &amp; Solar Storms</div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-mission" type="button" class="btn-primary-cta">Launch Mission</button>
+        <button id="btn-title-glossary" type="button" class="btn-secondary-cta">Mission Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE GAMEPLAY HUD -->
+  <div id="hud-root" class="hud-root hidden">
+    <!-- TOP BAR -->
+    <header class="hud-top">
+      <div class="res-strip">
+        <div class="res-chip" title="Net Power Generation minus Consumption">
+          <span class="res-label">Power</span>
+          <span id="val-power" class="res-val good">+4.0/s</span>
+        </div>
+        <div class="res-chip wide" title="Battery Reserve — keeps outpost alive during Solar Storm Lockdowns">
+          <div class="res-row">
+            <span class="res-label">Battery</span>
+            <span id="val-battery" class="res-val">52/60</span>
+          </div>
+          <div class="res-bar"><div id="bar-battery" class="res-bar-fill cyan" style="width:86%"></div></div>
+        </div>
+        <div class="res-chip" title="Water Ice refined into Building Material &amp; Shuttle Rocket Fuel">
+          <span class="res-label">Ice / Fuel</span>
+          <span id="val-ice" class="res-val cyan">95</span>
+        </div>
+        <div class="res-chip wide" title="Accumulated Ice Core Samples — auto-uploads +8% Research at 100%">
+          <div class="res-row">
+            <span class="res-label">Samples</span>
+            <span id="val-samples" class="res-val">0%</span>
+          </div>
+          <div class="res-bar"><div id="bar-samples" class="res-bar-fill green" style="width:0%"></div></div>
+        </div>
+        <div class="res-chip wide goal" title="Mission Readiness Goal — reach 100% to complete the Jovian Staging Mission!">
+          <div class="res-row">
+            <span class="res-label">Research</span>
+            <span id="val-research" class="res-val amber">0%</span>
+          </div>
+          <div class="res-bar"><div id="bar-research" class="res-bar-fill amber" style="width:0%"></div></div>
+        </div>
+        <div class="res-chip compact" title="Outpost Hull Integrity &amp; Mission Sol">
+          <span id="val-day" class="res-label">SOL 1</span>
+          <span id="val-integrity" class="res-val">100%</span>
+        </div>
+      </div>
+
+      <div class="ctrl-strip">
+        <div class="speed-group" role="group" aria-label="Simulation Speed">
+          <button id="btn-speed-0" type="button" class="ctrl-btn" title="Pause">❚❚</button>
+          <button id="btn-speed-1" type="button" class="ctrl-btn active" title="1x Speed">1× </button>
+          <button id="btn-speed-2" type="button" class="ctrl-btn" title="2x Speed">2×</button>
+        </div>
+        <button id="btn-lockdown" type="button" class="ctrl-btn lockdown-btn">Lockdown: OFF</button>
+        <button id="btn-orbital-toggle" type="button" class="ctrl-btn mobile-only-btn">Shuttles</button>
+        <button id="btn-glossary" type="button" class="ctrl-btn">Glossary</button>
+        <button id="btn-mute" type="button" class="ctrl-btn">Audio</button>
+      </div>
+    </header>
+
+    <!-- ALERT BANNERS -->
+    <div class="banner-stack">
+      <div id="storm-banner" class="alert-banner warn hidden"></div>
+      <div id="outage-banner" class="alert-banner alert hidden">
+        <strong>POWER OUTAGE!</strong> Battery at 0% — Scientific Research &amp; Sample Uploads PAUSED until Battery recovers above 10%.
+      </div>
+    </div>
+
+    <!-- INTERACTIVE TUTORIAL CARD -->
+    <aside id="tutorial-card" class="tutorial-card">
+      <div class="tut-head">
+        <span id="tutorial-title" class="tut-title">Step 1 of 4: Power Budget</span>
+        <button id="btn-skip-tutorial" type="button" class="tut-skip">Skip</button>
+      </div>
+      <p id="tutorial-body" class="tut-body"></p>
+      <div id="tutorial-tip" class="tut-tip"></div>
+    </aside>
+
+    <!-- RIGHT-SIDE JOVIAN ORBITAL MISSION PANEL -->
+    <aside id="orbital-panel" class="orbital-panel">
+      <div class="panel-head">
+        <span>JOVIAN ORBITAL MAP</span>
+        <button id="btn-close-orbital" type="button" class="insp-close mobile-only-btn">✕</button>
+      </div>
+
+      <div class="orbital-svg-wrap">
+        <svg viewBox="0 0 246 112" class="orbital-svg" aria-label="Jupiter and Galilean Moons Radiation Map">
+          <defs>
+            <radialGradient id="radBeltGrad" cx="12%" cy="50%" r="58%">
+              <stop offset="0%" stop-color="#ff5a36" stop-opacity="0.55" />
+              <stop offset="55%" stop-color="#ff9236" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#ff9236" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="jupGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e8b88a" />
+              <stop offset="35%" stop-color="#c97b4b" />
+              <stop offset="65%" stop-color="#f0d3b0" />
+              <stop offset="100%" stop-color="#a8623d" />
+            </linearGradient>
+          </defs>
+          <!-- Radiation belt hazard zone -->
+          <ellipse cx="34" cy="56" rx="112" ry="50" fill="url(#radBeltGrad)" />
+          <!-- Orbit arcs -->
+          <path d="M 104 8 A 76 76 0 0 1 104 104" fill="none" stroke="#ff9d5c" stroke-opacity="0.45" stroke-dasharray="3 3" />
+          <path d="M 154 6 A 126 126 0 0 1 154 106" fill="none" stroke="#6ec6ff" stroke-opacity="0.4" stroke-dasharray="3 3" />
+          <path d="M 216 4 A 188 188 0 0 1 216 108" fill="none" stroke="#6bf178" stroke-opacity="0.55" stroke-dasharray="4 3" />
+          <!-- Jupiter -->
+          <circle cx="24" cy="56" r="24" fill="url(#jupGrad)" stroke="#ffd6a8" stroke-width="1" />
+          <text x="24" y="95" text-anchor="middle" fill="#ffd6a8" font-size="8.5" font-weight="bold">JUPITER</text>
+          <!-- Europa -->
+          <circle cx="104" cy="56" r="6.5" fill="#d9ecff" stroke="#ff7a59" stroke-width="1.5" />
+          <text x="104" y="75" text-anchor="middle" fill="#ffd166" font-size="8.5" font-weight="bold">Europa</text>
+          <text x="104" y="85" text-anchor="middle" fill="#ff8f70" font-size="7">5400 mSv</text>
+          <!-- Ganymede -->
+          <circle cx="154" cy="56" r="8.5" fill="#a8c3d9" stroke="#4be1ff" stroke-width="1.5" />
+          <text x="154" y="76" text-anchor="middle" fill="#b8e4ff" font-size="8.5" font-weight="bold">Ganymede</text>
+          <text x="154" y="86" text-anchor="middle" fill="#89c4e6" font-size="7">80 mSv</text>
+          <!-- Callisto -->
+          <circle cx="216" cy="56" r="8" fill="#7088a6" stroke="#6bf178" stroke-width="2" />
+          <text x="216" y="76" text-anchor="middle" fill="#6bf178" font-size="8.5" font-weight="bold">Callisto</text>
+          <text x="216" y="86" text-anchor="middle" fill="#99f5a4" font-size="7">0.5 mSv</text>
+          <!-- Live shuttles -->
+          <g id="orbital-shuttles-layer"></g>
+        </svg>
+      </div>
+
+      <div class="callisto-badge">
+        <strong>Callisto Safe Zone:</strong> Outside Jupiter’s lethal belts! Spend Ice Fuel on Delta-v trips instead of heavy shielding.
+      </div>
+
+      <div id="orbital-pad-status" class="pad-status">Build a Shuttle Pad to launch</div>
+
+      <div class="launch-buttons">
+        <button id="btn-launch-ganymede" type="button" class="launch-btn ganymede" disabled>
+          <div class="lb-top"><span>Launch → Ganymede</span><span class="lb-cost">25 Ice</span></div>
+          <div class="lb-sub">Med Δv · 13s · +12% Sci</div>
+        </button>
+        <button id="btn-launch-europa" type="button" class="launch-btn europa" disabled>
+          <div class="lb-top"><span>Launch → Europa</span><span class="lb-cost">45 Ice</span></div>
+          <div class="lb-sub">High Δv · 20s · +24% Sci</div>
+        </button>
+      </div>
+
+      <div id="active-shuttles-list" class="shuttles-list"></div>
+    </aside>
+
+    <!-- CONTEXTUAL INSPECTOR + BOTTOM BUILD DOCK -->
+    <footer class="hud-bottom">
+      <div id="inspector-card" class="inspector-card hidden"></div>
+      <div id="build-dock" class="build-dock" role="toolbar" aria-label="Outpost Modules"></div>
+    </footer>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="hud-toast" class="hud-toast"></div>
+  </div>
+
+  <!-- AUTOMATED K-12 EXPLANATION POPUP MODAL -->
+  <div id="popup-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="popup-badge" class="modal-badge">MISSION BRIEFING</div>
+      <h2 id="popup-title" class="modal-title"></h2>
+      <p id="popup-body" class="modal-body"></p>
+      <div class="realworld-box">
+        <strong>Real-World Mission Workflow:</strong>
+        <span id="popup-realworld"></span>
+      </div>
+      <div id="popup-terms" class="term-chips"></div>
+      <div class="modal-actions">
+        <button id="btn-dismiss-popup" type="button" class="btn-primary-cta">Got It — Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCESSIBLE MISSION GLOSSARY MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card glossary-card">
+      <div class="modal-head-row">
+        <div>
+          <div class="modal-badge">K–12 MISSION VOCABULARY</div>
+          <h2 class="modal-title">Callisto &amp; Jovian Glossary</h2>
+        </div>
+        <button id="btn-close-glossary" type="button" class="btn-small">Close</button>
+      </div>
+      <p class="glossary-intro">Plain-language definitions for students and parents connecting your outpost decisions to real outer-system spaceflight.</p>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- VICTORY / MISSION COMPLETE MODAL -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card victory-card">
+      <div class="modal-badge good">100% JOVIAN MISSION READINESS</div>
+      <h2 class="modal-title">Callisto Hub Operational!</h2>
+      <p class="modal-body">
+        Congratulations, Mission Planner! Your radiation-safe Callisto staging base successfully balanced power budgets, solar storms, ice-core science uploads, and Delta-v shuttle expeditions to Ganymede and Europa.
+      </p>
+      <div id="victory-stats" class="victory-stats"></div>
+      <div class="realworld-box">
+        <strong>Real-World Connection:</strong> Space agencies consider Callisto the premier human staging base for the Jovian system—letting explorers study Europa’s hidden ocean while living safely outside Jupiter’s intense radiation belts.
+      </div>
+      <div class="modal-actions">
+        <button id="btn-play-again" type="button" class="btn-primary-cta">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

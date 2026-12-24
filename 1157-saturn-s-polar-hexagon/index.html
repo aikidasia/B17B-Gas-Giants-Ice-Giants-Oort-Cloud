@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Saturn's Polar Hexagon — Planetary Fluid Dynamics Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #05171b;
+      --panel-bg: rgba(7, 29, 34, 0.88);
+      --panel-bg-solid: #071e23;
+      --panel-border: rgba(212, 155, 53, 0.38);
+      --panel-border-bright: rgba(242, 193, 78, 0.78);
+      --gold: #f2c14e;
+      --ochre: #d49b35;
+      --teal-deep: #0e4d52;
+      --teal-bright: #1d8a93;
+      --teal-glow: #4de0d8;
+      --text-main: #f4efe2;
+      --text-muted: #9bc4c7;
+      --danger: #f06d5b;
+      --success: #5be3a8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      user-select: none;
+    }
+
+    #sim-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-screen UI overlay container */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(5, 23, 27, 0.35) 0%, rgba(4, 15, 18, 0.82) 78%);
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 28px 26px 24px;
+      background: rgba(6, 26, 31, 0.86);
+      border: 1.5px solid var(--panel-border-bright);
+      border-radius: 16px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), inset 0 0 28px rgba(29, 138, 147, 0.22);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--teal-glow);
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: var(--gold);
+      text-shadow: 0 2px 16px rgba(242, 193, 78, 0.35);
+      letter-spacing: 0.03em;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin: 0 0 22px;
+      opacity: 0.92;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      border-radius: 10px;
+      padding: 12px 20px;
+      min-height: 44px;
+      min-width: 44px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-main);
+      background: rgba(14, 77, 82, 0.7);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #d49b35, #f2c14e);
+      color: #06181c;
+      border-color: #ffe299;
+      box-shadow: 0 4px 18px rgba(242, 193, 78, 0.35);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 24px rgba(242, 193, 78, 0.55);
+    }
+
+    .btn-secondary {
+      background: rgba(14, 77, 82, 0.72);
+      border-color: rgba(77, 224, 216, 0.5);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(29, 138, 147, 0.85);
+      border-color: var(--teal-glow);
+    }
+
+    .btn-sm {
+      font-size: 13px;
+      padding: 7px 12px;
+      min-height: 36px;
+      border-radius: 8px;
+    }
+
+    .btn-chip {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      padding: 6px 10px;
+      min-height: 36px;
+      border-radius: 8px;
+      background: rgba(7, 29, 34, 0.85);
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+    }
+
+    .btn-chip.active {
+      background: rgba(212, 155, 53, 0.26);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Top HUD Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .mission-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--teal-glow);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .mission-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .telemetry-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--teal-bright);
+      box-shadow: 0 0 8px var(--teal-glow);
+    }
+
+    .mode-dot.locked {
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold);
+    }
+
+    /* Bottom Control Console */
+    #control-console {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.52);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .console-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .milestone-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ms-tab {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      padding: 5px 10px;
+      min-height: 34px;
+      border-radius: 7px;
+      border: 1px solid rgba(77, 224, 216, 0.3);
+      background: rgba(14, 77, 82, 0.35);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ms-tab.active {
+      border-color: var(--gold);
+      background: rgba(212, 155, 53, 0.25);
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .ms-tab.done::after {
+      content: '✓';
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .lock-meter-wrap {
+      flex: 1;
+      min-width: 210px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lock-meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .hint-text {
+      color: var(--teal-glow);
+      font-size: 12px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+    }
+
+    .hint-text.locking {
+      color: var(--gold);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(4, 18, 22, 0.9);
+      border: 1px solid rgba(77, 224, 216, 0.32);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d8a93, #4de0d8, #f2c14e);
+      transition: width 0.08s linear;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .slider-card {
+      background: rgba(5, 22, 26, 0.72);
+      border: 1px solid rgba(77, 224, 216, 0.22);
+      border-radius: 10px;
+      padding: 7px 11px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .slider-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .slider-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--gold);
+    }
+
+    .slider-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+      margin: 2px 0 0;
+    }
+
+    input[type="range"].lab-slider::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0e4d52, #1d8a93 55%, #d49b35);
+      border: 1px solid rgba(242, 193, 78, 0.35);
+    }
+
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      margin-top: -8px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #06181c;
+      box-shadow: 0 0 10px rgba(242, 193, 78, 0.65);
+    }
+
+    input[type="range"].lab-slider::-moz-range-track {
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0e4d52, #1d8a93 55%, #d49b35);
+      border: 1px solid rgba(242, 193, 78, 0.35);
+    }
+
+    input[type="range"].lab-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #06181c;
+      box-shadow: 0 0 10px rgba(242, 193, 78, 0.65);
+    }
+
+    /* Modals (Tutorial, Concept Popup, Field Note Reveal, Logbook) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(3, 14, 17, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--panel-bg-solid);
+      border: 1.5px solid var(--panel-border-bright);
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--teal-glow);
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--gold);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .modal-callout {
+      background: rgba(14, 77, 82, 0.42);
+      border-left: 3px solid var(--gold);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: #e9f6f5;
+    }
+
+    .modal-callout strong {
+      color: var(--gold);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(155, 196, 199, 0.3);
+    }
+
+    .step-dot.active {
+      background: var(--gold);
+      width: 20px;
+      border-radius: 999px;
+    }
+
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .note-item {
+      background: rgba(14, 77, 82, 0.3);
+      border: 1px solid rgba(77, 224, 216, 0.25);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .note-item.locked-note {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    .note-item h4 {
+      margin: 0 0 4px;
+      color: var(--gold);
+      font-size: 15px;
+    }
+
+    .note-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--text-main);
+    }
+
+    /* Responsive adjustments for narrow editor pane & phones */
+    @media (max-width: 860px) {
+      #ui-root {
+        padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .hud-pill {
+        padding: 5px 9px;
+        gap: 7px;
+      }
+      .mission-title {
+        font-size: 13.5px;
+      }
+      .sliders-grid {
+        gap: 8px;
+      }
+      .slider-card {
+        padding: 6px 8px;
+      }
+      .slider-sub {
+        display: none;
+      }
+    }
+
+    /* Portrait phone layout */
+    @media (max-width: 600px) {
+      #top-bar {
+        padding-left: 44px; /* clear top-left host menu on phones */
+      }
+      .sliders-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      #control-console {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .slider-card {
+        padding: 5px 10px;
+      }
+      input[type="range"].lab-slider {
+        height: 32px;
+      }
+      .ms-tab {
+        padding: 4px 8px;
+        font-size: 11px;
+        min-height: 32px;
+      }
+      .btn-chip {
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+    }
+
+    /* Short landscape phone layout (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #top-bar {
+        padding-left: 44px;
+      }
+      #control-console {
+        padding: 6px 10px;
+        gap: 5px;
+      }
+      .slider-card {
+        padding: 4px 8px;
+      }
+      .slider-sub {
+        display: none;
+      }
+      .slider-label, .slider-val {
+        font-size: 12px;
+      }
+      input[type="range"].lab-slider {
+        height: 22px;
+      }
+      .title-card {
+        padding: 16px 18px;
+      }
+      .title-sub {
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+      .modal-card {
+        padding: 14px 16px 12px;
+        gap: 8px;
+      }
+      .modal-title {
+        font-size: 18px;
+      }
+      .modal-body, .modal-callout {
+        font-size: 13px;
+        line-height: 1.4;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sim-canvas"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Planetary Fluid Dynamics Lab</div>
+      <h1 class="title-main">SATURN'S POLAR HEXAGON</h1>
+      <p class="title-sub">
+        Step into a rotating water-tank laboratory to recreate Saturn's 29,000-km hexagonal polar storm—and unlock the physics of standing Rossby waves.
+      </p>
+      <div class="title-actions">
+        <button id="btn-start-campaign" class="btn btn-primary" type="button">Start Lab Campaign</button>
+        <button id="btn-start-sandbox" class="btn btn-secondary" type="button">Free Lab Sandbox</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="ui-root" class="hidden">
+    <header id="top-bar">
+      <div class="hud-group">
+        <div class="hud-pill interactive">
+          <div>
+            <div id="hud-kicker" class="mission-tag">MILESTONE 1 / 4</div>
+            <div id="hud-mission-title" class="mission-title">3-Sided Triangular Vortex</div>
+          </div>
+        </div>
+        <div class="hud-pill interactive">
+          <span id="hud-mode-dot" class="mode-dot"></span>
+          <span id="hud-detected" class="telemetry-badge">MODE: 3-SIDED</span>
+        </div>
+      </div>
+
+      <div class="hud-group interactive">
+        <button id="btn-view-split" class="btn btn-chip active" type="button" title="Dual Top &amp; Side View">Split</button>
+        <button id="btn-view-top" class="btn btn-chip" type="button" title="Top-Down Tank View">Top</button>
+        <button id="btn-view-side" class="btn btn-chip" type="button" title="Side-On Oscilloscope View">Side</button>
+        <button id="btn-notes" class="btn btn-chip" type="button">Notes <span id="notes-count">0/4</span></button>
+        <button id="btn-glossary" class="btn btn-chip" type="button">Guide</button>
+        <button id="btn-mute" class="btn btn-chip" type="button" aria-label="Toggle Audio">🔊</button>
+      </div>
+    </header>
+
+    <section id="control-console" class="interactive" aria-label="Rotating Tank Controls">
+      <div class="console-top">
+        <div id="milestone-tabs" class="milestone-tabs"></div>
+        <div class="lock-meter-wrap">
+          <div class="lock-meter-header">
+            <span id="hud-hint" class="hint-text">Tune sliders to match target polygon</span>
+            <span id="hud-lock-pct">0%</span>
+          </div>
+          <div class="meter-track">
+            <div id="hud-meter-fill" class="meter-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sliders-grid">
+        <label class="slider-card">
+          <div class="slider-head">
+            <span class="slider-label">Planetary Spin Rate</span>
+            <span id="val-spin" class="slider-val">30 RPM</span>
+          </div>
+          <input id="slider-spin" class="lab-slider" type="range" min="10" max="100" step="1" value="30">
+          <div class="slider-sub">Coriolis force · faster spin shortens waves</div>
+        </label>
+
+        <label class="slider-card">
+          <div class="slider-head">
+            <span class="slider-label">Jet-Stream Shear</span>
+            <span id="val-shear" class="slider-val">35% Δv</span>
+          </div>
+          <input id="slider-shear" class="lab-slider" type="range" min="10" max="100" step="1" value="35">
+          <div class="slider-sub">Inner vs. outer speed · sculpts corners</div>
+        </label>
+
+        <label class="slider-card">
+          <div class="slider-head">
+            <span class="slider-label">Fluid Viscosity</span>
+            <span id="val-viscosity" class="slider-val">60 cP</span>
+          </div>
+          <input id="slider-viscosity" class="lab-slider" type="range" min="10" max="100" step="1" value="60">
+          <div class="slider-sub">Fluid thickness · calms messy turbulence</div>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Container (Tutorial / Concept Popup / Field Note / Glossary) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-card" class="modal-card" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
