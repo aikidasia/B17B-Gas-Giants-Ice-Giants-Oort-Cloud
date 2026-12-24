@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Star Tracker Command — Deep-Space Optical Navigation</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #040812;
+      --bg-panel: rgba(8, 16, 32, 0.92);
+      --bg-card: rgba(14, 26, 48, 0.85);
+      --border: rgba(34, 211, 238, 0.24);
+      --border-strong: rgba(34, 211, 238, 0.55);
+      --cyan: #22d3ee;
+      --cyan-soft: #a5f3fc;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    /* Main App Shell */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    /* Top Telemetry HUD Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, rgba(6, 13, 28, 0.98), rgba(6, 13, 28, 0.88));
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+      flex-shrink: 0;
+      min-height: 48px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mission-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mission-code {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--bg-deep);
+      background: var(--cyan);
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.06em;
+    }
+
+    .mission-name {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+    }
+
+    .telemetry-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 4px;
+      background: rgba(15, 28, 52, 0.9);
+      border: 1px solid var(--border);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .telemetry-pill .label {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .telemetry-pill .val {
+      font-weight: 700;
+      color: var(--cyan-soft);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .status-dot.locked { background: var(--emerald); color: var(--emerald); }
+    .status-dot.uncalibrated { background: var(--amber); color: var(--amber); }
+
+    .top-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      background: rgba(15, 30, 56, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 7px 11px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .top-btn:hover, .top-btn:focus-visible {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    /* Main Workspace: Viewport + Control Deck */
+    #workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #viewport-wrap {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      background: #02050c;
+    }
+
+    #tracker-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Non-overlapping Tutorial / Objective Banner inside Viewport */
+    #tutorial-banner {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      max-width: 560px;
+      background: rgba(5, 13, 28, 0.88);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--cyan);
+      border-radius: 6px;
+      padding: 9px 12px;
+      pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    #tutorial-banner.visible { display: block; }
+
+    #tutorial-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    #tutorial-text {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #f1f5f9;
+    }
+
+    /* Transient Status Toast */
+    #toast {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      max-width: 340px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: rgba(6, 15, 32, 0.92);
+      border: 1px solid var(--cyan);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan-soft);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 5;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.emerald { border-color: var(--emerald); color: #a7f3d0; }
+    #toast.amber { border-color: var(--amber); color: #fde68a; }
+    #toast.red { border-color: var(--red); color: #fecaca; }
+
+    /* Right Telemetry & Control Deck */
+    #control-deck {
+      width: 320px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      z-index: 6;
+    }
+
+    .deck-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .deck-card.highlight-pulse {
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.32);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(34, 211, 238, 0.14);
+      padding-bottom: 5px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .card-sub {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* Reaction Wheel Slew D-Pad */
+    .slew-layout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .slew-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .slew-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 34, 62, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--cyan-soft);
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: none;
+      transition: background 0.1s, transform 0.08s;
+    }
+
+    .slew-btn:active, .slew-btn.active {
+      background: rgba(34, 211, 238, 0.32);
+      border-color: var(--cyan);
+      transform: scale(0.95);
+    }
+
+    .slew-btn.hold {
+      font-size: 10px;
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .slew-readout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .kv-row .k { color: var(--muted); }
+    .kv-row .v { color: #f8fafc; font-weight: 700; }
+
+    /* Wheel Saturation Bars */
+    .wheel-meters {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+    .meter-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+    }
+
+    .bipolar-bar {
+      position: relative;
+      height: 10px;
+      background: rgba(4, 10, 22, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bipolar-zero {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(226, 232, 240, 0.45);
+      transform: translateX(-1px);
+      z-index: 2;
+    }
+
+    .bipolar-fill {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      background: var(--emerald);
+      border-radius: 2px;
+      transition: width 0.06s linear, left 0.06s linear, background-color 0.15s;
+    }
+
+    /* Desaturation Thruster & Fuel */
+    .desat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(34, 211, 238, 0.14);
+    }
+
+    .desat-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.48), rgba(12, 74, 110, 0.65));
+      color: #e0f2fe;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      touch-action: none;
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+
+    .desat-btn:active, .desat-btn.firing {
+      background: linear-gradient(180deg, rgba(34, 211, 238, 0.72), rgba(2, 132, 199, 0.85));
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.55);
+    }
+
+    .desat-btn.warn {
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+    }
+
+    .fuel-bar-track {
+      height: 8px;
+      background: rgba(4, 10, 22, 0.95);
+      border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+    }
+
+    .fuel-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      transition: width 0.1s linear;
+    }
+
+    /* Onboard Star Catalog Grid */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cat-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px;
+      border-radius: 6px;
+      background: rgba(6, 15, 32, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.2);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .cat-item:hover, .cat-item.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.14);
+    }
+
+    .cat-item.locked {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .cat-svg {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      background: rgba(2, 6, 14, 0.9);
+      border-radius: 4px;
+      border: 1px solid rgba(34, 211, 238, 0.16);
+    }
+
+    .cat-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cat-name {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #f1f5f9;
+    }
+
+    .cat-sector {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    /* Fullscreen Overlays (Title, Concept Wizard, Glossary, Mission Complete, Game Over) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(2, 6, 16, 0.68);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(10, 21, 42, 0.97), rgba(5, 11, 24, 0.97));
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(165, 243, 252, 0.12);
+    }
+
+    .title-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-h1 {
+      margin: 0 0 8px 0;
+      font-size: clamp(28px, 4.5vw, 40px);
+      line-height: 1.08;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      text-shadow: 0 0 22px rgba(34, 211, 238, 0.35);
+    }
+
+    .title-sub {
+      margin: 0 0 16px 0;
+      font-size: 14px;
+      line-height: 1.48;
+      color: #cbd5e1;
+    }
+
+    .mission-select-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mission-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(13, 27, 50, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .mission-option.selected {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.16);
+    }
+
+    .mission-option-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .mission-option-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .primary-cta {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #06b6d4, #10b981);
+      color: #02121f;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(6, 182, 212, 0.35);
+      transition: transform 0.1s, filter 0.15s;
+    }
+    .primary-cta:hover { filter: brightness(1.08); }
+    .primary-cta:active { transform: scale(0.98); }
+
+    .secondary-cta {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: rgba(15, 30, 56, 0.9);
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .fact-box {
+      margin: 14px 0 18px 0;
+      padding: 11px 13px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-size: 13px;
+      line-height: 1.42;
+      color: #d1fae5;
+    }
+
+    .fact-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--emerald);
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px 0;
+    }
+
+    .summary-stat {
+      padding: 10px;
+      border-radius: 7px;
+      background: rgba(6, 15, 32, 0.9);
+      border: 1px solid var(--border);
+    }
+
+    .summary-stat .k {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .summary-stat .v {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+      margin-top: 2px;
+    }
+
+    .glossary-item {
+      padding: 11px 12px;
+      border-radius: 8px;
+      background: rgba(13, 25, 48, 0.85);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      color: var(--cyan-soft);
+    }
+
+    .glossary-item p {
+      margin: 0 0 6px 0;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #dbeafe;
+    }
+
+    .glossary-item .mini-fact {
+      font-size: 12px;
+      color: #a7f3d0;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-row > button { flex: 1; }
+
+    /* Responsive adjustments for narrower editor pane & mobile phones */
+    @media (max-width: 900px) {
+      #control-deck { width: 276px; padding: 8px 10px; }
+      .mission-name { display: none; }
+    }
+
+    /* Portrait Phone Layout: Stack Viewport above compact Control Deck */
+    @media (max-width: 680px) and (orientation: portrait) {
+      #top-bar {
+        padding: 6px 10px 6px 52px; /* Clear top-left mobile host menu */
+        gap: 6px;
+      }
+      .telemetry-pill { font-size: 11px; padding: 3px 6px; }
+      #workspace { flex-direction: column; }
+      #viewport-wrap { flex: 1 1 56%; }
+      #control-deck {
+        width: 100%;
+        flex: 0 0 auto;
+        max-height: 44dvh;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .cat-svg { width: 28px; height: 28px; }
+    }
+
+    /* Landscape Phone Layout: Compact top bar + slim side deck + above-the-fold modals */
+    @media (max-height: 480px) and (orientation: landscape) {
+      #top-bar {
+        padding: 4px 10px 4px 52px;
+        min-height: 36px;
+      }
+      .top-btn { min-height: 28px; padding: 3px 8px; font-size: 11px; }
+      #control-deck { width: 256px; padding: 6px 8px; gap: 6px; }
+      .deck-card { padding: 6px 7px; }
+      .card-header { margin-bottom: 5px; padding-bottom: 3px; }
+      .slew-pad { grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 34px); gap: 3px; }
+      .slew-btn { font-size: 11px; }
+      .wheel-meters { gap: 4px; margin-top: 6px; }
+      .desat-row { margin-top: 6px; padding-top: 6px; gap: 4px; }
+      .desat-btn { min-height: 32px; padding: 5px 8px; font-size: 11px; }
+      .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+      .cat-item { padding: 4px; gap: 5px; }
+      .cat-svg { width: 24px; height: 24px; }
+      .cat-name { font-size: 10px; }
+      #tutorial-banner { top: 6px; padding: 6px 9px; }
+      #tutorial-text { font-size: 12px; }
+
+      .overlay { padding: 8px 14px; }
+      .modal-card {
+        max-width: 680px;
+        max-height: 94dvh;
+        padding: 12px 16px;
+      }
+      .title-eyebrow { font-size: 10px; margin-bottom: 3px; }
+      .title-h1 { font-size: 24px; margin-bottom: 4px; }
+      .title-sub { font-size: 12px; line-height: 1.35; margin-bottom: 10px; }
+      .mission-select-list {
+        flex-direction: row;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .mission-option {
+        flex: 1;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 7px 8px;
+        gap: 4px;
+      }
+      .mission-option-title { font-size: 11px; line-height: 1.2; }
+      .mission-option-desc { font-size: 10px; line-height: 1.2; }
+      .primary-cta { min-height: 38px; padding: 8px 14px; font-size: 14px; }
+      .fact-box { margin: 8px 0 10px 0; padding: 8px 10px; font-size: 12px; }
+      /* Keep catalog compactly visible without clipping off 390px height */
+      #card-catalog { display: none; }
+      #control-deck.show-catalog #card-wheels { display: none; }
+      #control-deck.show-catalog #card-catalog { display: block; }
+      .mobile-deck-tabs { display: flex !important; }
+    }
+
+    .mobile-deck-tabs {
+      display: none;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .deck-tab-btn {
+      flex: 1;
+      padding: 5px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: rgba(12, 24, 46, 0.9);
+      color: var(--muted);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .deck-tab-btn.active {
+      color: var(--cyan-soft);
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.16);
+    }
+
+    body.screen-title #top-bar,
+    body.screen-title #control-deck {
+      display: none;
+    }
+  </style>
+</head>
+<body class="screen-title">
+  <div id="app">
+    <header id="top-bar">
+      <div class="hud-group">
+        <div class="mission-badge">
+          <span id="hud-mission-code" class="mission-code">MSN-01</span>
+          <span id="hud-mission-title" class="mission-name">Calibration &amp; Icy Moon Flyby</span>
+        </div>
+        <div class="telemetry-pill" title="Star Tracker Attitude Lock &amp; Arcsecond Accuracy">
+          <span id="hud-att-dot" class="status-dot uncalibrated"></span>
+          <span id="hud-att-val" class="val">UNCALIBRATED</span>
+        </div>
+        <div class="telemetry-pill" title="Science Targets Captured">
+          <span class="label">TARGETS</span>
+          <span id="hud-targets" class="val">0/1</span>
+        </div>
+        <div class="telemetry-pill" title="Mission Score">
+          <span class="label">SCORE</span>
+          <span id="hud-score" class="val">0</span>
+        </div>
+      </div>
+      <div class="hud-group">
+        <button id="btn-glossary" class="top-btn" type="button">GLOSSARY</button>
+        <button id="btn-mute" class="top-btn" type="button">AUDIO ON</button>
+      </div>
+    </header>
+
+    <main id="workspace">
+      <section id="viewport-wrap">
+        <canvas id="tracker-canvas" aria-label="Star Tracker Live Optical Viewport"></canvas>
+
+        <div id="tutorial-banner" role="status" aria-live="polite">
+          <div id="tutorial-title">STEP 1/4: LOCK STAR TRIANGLE</div>
+          <div id="tutorial-text">
+            Click or tap the 3 glowing cyan stars of Lyra Arrow in the viewport to match the Star Catalog.
+          </div>
+        </div>
+
+        <div id="toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <aside id="control-deck" aria-label="Spacecraft ADCS Telemetry and Controls">
+        <div class="mobile-deck-tabs" role="tablist" aria-label="Control Deck Tabs">
+          <button id="tab-wheels" class="deck-tab-btn active" type="button">WHEELS</button>
+          <button id="tab-catalog" class="deck-tab-btn" type="button">CATALOG</button>
+        </div>
+
+        <!-- Reaction Wheels & Desaturation Card -->
+        <div id="card-wheels" class="deck-card">
+          <div class="card-header">
+            <span class="card-title">Reaction Wheels</span>
+            <span id="control-hint-mode" class="card-sub">WASD / PAD</span>
+          </div>
+
+          <div class="slew-layout">
+            <div class="slew-pad" role="group" aria-label="Reaction Wheel Slew Controls">
+              <div></div>
+              <button class="slew-btn" data-dir="up" type="button" aria-label="Pitch Up">▲</button>
+              <div></div>
+              <button class="slew-btn" data-dir="left" type="button" aria-label="Yaw Left">◀</button>
+              <button class="slew-btn hold" id="btn-zero-rate" type="button" aria-label="Zero Angular Rate">HOLD</button>
+              <button class="slew-btn" data-dir="right" type="button" aria-label="Yaw Right">▶</button>
+              <div></div>
+              <button class="slew-btn" data-dir="down" type="button" aria-label="Pitch Down">▼</button>
+              <div></div>
+            </div>
+
+            <div class="slew-readout">
+              <div class="kv-row"><span class="k">YAW</span><span id="tel-yaw" class="v">+0.0°</span></div>
+              <div class="kv-row"><span class="k">PITCH</span><span id="tel-pitch" class="v">+0.0°</span></div>
+              <div class="kv-row"><span class="k">ERROR</span><span id="tel-arcsec" class="v">385.0″</span></div>
+              <div class="kv-row"><span class="k">RATE</span><span id="tel-rate" class="v">0.0°/s</span></div>
+            </div>
+          </div>
+
+          <div class="wheel-meters">
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>YAW WHEEL (X)</span>
+                <span id="tel-wx-rpm">0 RPM (0%)</span>
+              </div>
+              <div class="bipolar-bar">
+                <div class="bipolar-zero"></div>
+                <div id="bar-wx" class="bipolar-fill" style="left:50%;width:0%"></div>
+              </div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>PITCH WHEEL (Y)</span>
+                <span id="tel-wy-rpm">0 RPM (0%)</span>
+              </div>
+              <div class="bipolar-bar">
+                <div class="bipolar-zero"></div>
+                <div id="bar-wy" class="bipolar-fill" style="left:50%;width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="card-desat" class="desat-row">
+            <button id="btn-desat" class="desat-btn" type="button">
+              FIRE DESAT THRUSTERS [SPACE]
+            </button>
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>RCS PROPELLANT</span>
+                <span id="tel-fuel">100%</span>
+              </div>
+              <div class="fuel-bar-track">
+                <div id="bar-fuel" class="fuel-bar-fill" style="width:100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Onboard Star Catalog Reference Card -->
+        <div id="card-catalog" class="deck-card">
+          <div class="card-header">
+            <span class="card-title">Star Catalog</span>
+            <span class="card-sub">SELECT 3 STARS</span>
+          </div>
+          <div id="catalog-grid" class="catalog-grid"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Overlay (Rendered over live animated star tracker viewport) -->
+  <div id="overlay-title" class="overlay">
+    <div class="modal-card">
+      <div class="title-eyebrow">DEEP-SPACE ADCS SIMULATOR</div>
+      <h1 class="title-h1">STAR TRACKER COMMAND</h1>
+      <p class="title-sub">
+        Navigate billions of miles from home without GPS. Match 3-star triangles to lock arcsecond attitude, spin internal reaction wheels to aim at passing moons, and desaturate momentum before your wheels max out!
+      </p>
+      <div id="mission-select-list" class="mission-select-list"></div>
+      <button id="btn-start" class="primary-cta" type="button">LAUNCH COMMAND</button>
+    </div>
+  </div>
+
+  <!-- K-12 Educational Concept Pop-up Wizard -->
+  <div id="overlay-concept" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="concept-badge" class="title-eyebrow">OPTICAL NAVIGATION</div>
+      <h2 id="concept-title" style="margin:0 0 8px 0;font-size:24px;color:#f8fafc;">Star Trackers</h2>
+      <p id="concept-body" style="margin:0;font-size:14px;line-height:1.5;color:#dbeafe;"></p>
+      <div class="fact-box">
+        <div class="fact-label">REAL-WORLD SPACEFLIGHT FACT</div>
+        <div id="concept-fact"></div>
+      </div>
+      <button id="btn-concept-ok" class="primary-cta" type="button">GOT IT — CONTINUE</button>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="overlay-glossary" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="title-eyebrow">ADCS ENGINEER FIELD GUIDE</div>
+      <h2 style="margin:0 0 12px 0;font-size:24px;color:#f8fafc;">Space Navigation Glossary</h2>
+      <div id="glossary-list"></div>
+      <button id="btn-glossary-close" class="primary-cta" type="button">RETURN TO CONSOLE</button>
+    </div>
+  </div>
+
+  <!-- Mission Complete Modal -->
+  <div id="overlay-complete" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="title-eyebrow" style="color:#10b981;">MISSION ACCOMPLISHED</div>
+      <h2 id="complete-title" style="margin:0 0 6px 0;font-size:26px;color:#f8fafc;">Mission Complete</h2>
+      <p style="margin:0;font-size:14px;color:#cbd5e1;">
+        Optical science telemetry transmitted to Deep Space Network!
+      </p>
+      <div class="summary-grid">
+        <div class="summary-stat"><div class="k">BEST ACCURACY</div><div id="sum-arcsec" class="v">2.1″</div></div>
+        <div class="summary-stat"><div class="k">FUEL REMAINING</div><div id="sum-fuel" class="v">94%</div></div>
+        <div class="summary-stat"><div class="k">MISSION SCORE</div><div id="sum-earned" class="v">+950</div></div>
+        <div class="summary-stat"><div class="k">TOTAL SCORE</div><div id="sum-total" class="v">1450</div></div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-next-mission" class="primary-cta" type="button">NEXT MISSION</button>
+        <button id="btn-replay-mission" class="secondary-cta" type="button">REPLAY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="overlay-gameover" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="title-eyebrow" style="color:#ef4444;">ATTITUDE AUTHORITY LOST</div>
+      <h2 style="margin:0 0 8px 0;font-size:26px;color:#f8fafc;">Mission Aborted</h2>
+      <p id="gameover-reason" style="margin:0 0 18px 0;font-size:14px;line-height:1.45;color:#fecaca;"></p>
+      <div class="btn-row">
+        <button id="btn-retry-gameover" class="primary-cta" type="button">RETRY MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

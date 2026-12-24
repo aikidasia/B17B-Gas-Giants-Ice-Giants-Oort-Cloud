@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Planetary Aurora Gallery</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050816;
+      --panel-bg: rgba(10, 16, 38, 0.84);
+      --panel-border: rgba(114, 214, 255, 0.28);
+      --panel-glow: rgba(94, 234, 212, 0.16);
+      --text-main: #eef6ff;
+      --text-muted: #9fb7d6;
+      --accent-cyan: #4ef2e0;
+      --accent-uv: #c084fc;
+      --accent-gold: #fbbf24;
+      --accent-green: #4ade80;
+      --accent-rose: #fb7185;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+    }
+
+    #aurora-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .world-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 4px 6px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .world-tab {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      padding: 8px 12px;
+      min-height: 38px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .world-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .world-tab.active {
+      color: #04101f;
+      background: linear-gradient(135deg, var(--accent-cyan), #818cf8);
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 16px rgba(78, 242, 224, 0.45);
+    }
+
+    .world-tab .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .world-tab.done .status-dot {
+      background: var(--accent-green);
+      border-color: #dcfce7;
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    .world-tab.active.done .status-dot {
+      background: #052e16;
+      border-color: #bbf7d0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .pill-stat {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      backdrop-filter: blur(10px);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      min-height: 38px;
+      min-width: 38px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(24, 38, 82, 0.9);
+    }
+
+    .icon-btn.uv-active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.45), rgba(56, 189, 248, 0.35));
+      border-color: var(--accent-uv);
+      color: #f3e8ff;
+      box-shadow: 0 0 14px rgba(192, 132, 252, 0.4);
+    }
+
+    /* Main Middle Layout: Stage left/center + Control Deck right (desktop) or bottom (portrait) */
+    .workspace-row {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 0;
+      margin-top: 8px;
+    }
+
+    /* Left floating info: World Badge & Tutorial Banner */
+    .stage-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      height: 100%;
+      max-width: 340px;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .world-header-card {
+      background: rgba(7, 12, 30, 0.72);
+      border: 1px solid rgba(114, 214, 255, 0.22);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      max-width: 320px;
+    }
+
+    .world-header-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      margin: 0 0 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .world-header-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(78, 242, 224, 0.16);
+      border: 1px solid rgba(78, 242, 224, 0.45);
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+
+    .world-header-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    /* Interactive Tutorial Wizard Banner */
+    .tutorial-card {
+      background: linear-gradient(150deg, rgba(16, 26, 62, 0.94), rgba(14, 18, 42, 0.94));
+      border: 1.5px solid var(--accent-cyan);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 22px rgba(78, 242, 224, 0.22);
+      max-width: 350px;
+      width: 100%;
+    }
+
+    .tutorial-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tutorial-step-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #04101f;
+      background: var(--accent-cyan);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .tutorial-skip {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .tutorial-skip:hover {
+      color: var(--text-main);
+    }
+
+    .tutorial-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .tutorial-body {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #cfe0f5;
+    }
+
+    /* Right Control Console */
+    .control-deck {
+      width: 340px;
+      max-width: 100%;
+      max-height: calc(100dvh - 88px);
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .control-section {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 9px 10px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .control-section.highlight-step {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(78, 242, 224, 0.24), 0 0 18px rgba(78, 242, 224, 0.2);
+    }
+
+    .control-section.matched {
+      border-color: rgba(74, 222, 128, 0.55);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .match-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .match-badge.ok {
+      background: rgba(74, 222, 128, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+    }
+
+    .match-badge.warn {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.4);
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .choice-btn {
+      appearance: none;
+      background: rgba(12, 20, 48, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 10px;
+      padding: 8px 6px;
+      min-height: 44px;
+      color: var(--text-main);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(24, 38, 82, 0.92);
+    }
+
+    .choice-btn.selected {
+      background: linear-gradient(145deg, rgba(78, 242, 224, 0.24), rgba(129, 140, 248, 0.28));
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 14px rgba(78, 242, 224, 0.28);
+    }
+
+    .choice-main {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .choice-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    /* Resonance Slider */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nudge-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(12, 20, 48, 0.9);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .nudge-btn:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    input[type="range"].resonance-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1e293b, #312e81, #0f766e);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].resonance-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, var(--accent-cyan));
+      border: 2px solid #04101f;
+      box-shadow: 0 0 12px var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    input[type="range"].resonance-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, var(--accent-cyan));
+      border: 2px solid #04101f;
+      box-shadow: 0 0 12px var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .resonance-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .resonance-deg {
+      font-weight: 700;
+      color: var(--accent-cyan);
+      font-size: 14px;
+    }
+
+    /* Shield Stability Gauge */
+    .shield-bar-wrap {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .shield-bar-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #4ef2e0, #a855f7);
+      transition: width 0.14s ease-out;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-gust {
+      appearance: none;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.72), rgba(59, 130, 246, 0.55));
+      color: #ffffff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 8px 10px;
+      transition: transform 0.12s ease, box-shadow 0.18s ease;
+    }
+
+    .btn-gust:hover {
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+    }
+
+    .btn-gust:active {
+      transform: scale(0.97);
+    }
+
+    .btn-synth {
+      appearance: none;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 8px 10px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-synth.ready {
+      background: linear-gradient(135deg, #22c55e, #06b6d4, #a855f7);
+      border-color: #dcfce7;
+      color: #031018;
+      box-shadow: 0 0 22px rgba(78, 242, 224, 0.55);
+      animation: pulseReady 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulseReady {
+      0%, 100% { box-shadow: 0 0 16px rgba(78, 242, 224, 0.45); }
+      50% { box-shadow: 0 0 28px rgba(192, 132, 252, 0.78); }
+    }
+
+    .hint-line {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #cbd5e1;
+      margin: 6px 0 0;
+      min-height: 16px;
+    }
+
+    /* Title Screen Overlay */
+    .title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(10, 18, 46, 0.38), rgba(4, 7, 20, 0.84));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(160deg, rgba(10, 17, 42, 0.9), rgba(16, 12, 42, 0.92));
+      border: 1.5px solid rgba(114, 214, 255, 0.42);
+      border-radius: 22px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 45px rgba(139, 92, 246, 0.22);
+      backdrop-filter: blur(12px);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      background: rgba(78, 242, 224, 0.12);
+      border: 1px solid rgba(78, 242, 224, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    .title-h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      background: linear-gradient(90deg, #67e8f9, #4ade80, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .title-desc {
+      margin: 0 auto 20px;
+      max-width: 460px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #d6e4f7;
+    }
+
+    .title-worlds-strip {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-world-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+    }
+
+    .title-cta {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 32px;
+      min-height: 50px;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #031018;
+      background: linear-gradient(135deg, #4ef2e0, #60a5fa, #c084fc);
+      box-shadow: 0 0 28px rgba(78, 242, 224, 0.5);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .title-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 36px rgba(192, 132, 252, 0.65);
+    }
+
+    /* Science / Concept / Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 7, 20, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      max-width: 540px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(12, 20, 48, 0.97), rgba(18, 14, 46, 0.97));
+      border: 1.5px solid rgba(114, 214, 255, 0.45);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 14px;
+      line-height: 1.52;
+      color: #d8e6f8;
+      margin: 0 0 14px;
+    }
+
+    .modal-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(114, 214, 255, 0.24);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-box-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .modal-box p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #dbeafe;
+    }
+
+    .vocab-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .vocab-item {
+      background: rgba(15, 23, 42, 0.65);
+      border-left: 3px solid var(--accent-uv);
+      border-radius: 0 8px 8px 0;
+      padding: 7px 10px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .vocab-item strong {
+      color: #e9d5ff;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .modal-btn {
+      appearance: none;
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(30, 41, 59, 0.85);
+      color: #ffffff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #4ef2e0, #60a5fa);
+      border-color: transparent;
+      color: #031018;
+    }
+
+    /* Narrow Editor Pane & Landscape Phone */
+    @media (max-width: 900px) {
+      .control-deck {
+        width: 292px;
+        padding: 10px 11px;
+        gap: 8px;
+      }
+      .world-header-card {
+        max-width: 250px;
+        padding: 8px 11px;
+      }
+      .world-header-title {
+        font-size: 17px;
+      }
+      .tutorial-card {
+        max-width: 280px;
+        padding: 10px 11px;
+      }
+    }
+
+    /* Mobile Landscape (short viewport height) */
+    @media (max-height: 460px) {
+      #hud-root {
+        padding: calc(5px + var(--safe-top)) calc(8px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .world-tab {
+        min-height: 30px;
+        padding: 3px 9px;
+        font-size: 11px;
+      }
+      .icon-btn, .pill-stat {
+        min-height: 30px;
+        padding: 3px 8px;
+        font-size: 11px;
+      }
+      .workspace-row {
+        margin-top: 4px;
+      }
+      .world-header-card {
+        display: none;
+      }
+      .control-deck {
+        width: 320px;
+        max-height: calc(100dvh - 46px);
+        padding: 6px 8px;
+        gap: 5px;
+        overflow-y: auto;
+      }
+      .control-section {
+        padding: 5px 7px;
+      }
+      .section-head {
+        margin-bottom: 4px;
+      }
+      .section-label {
+        font-size: 10px;
+      }
+      .match-badge {
+        font-size: 10px;
+        padding: 1px 6px;
+      }
+      .choice-btn {
+        min-height: 32px;
+        padding: 3px 4px;
+      }
+      .choice-main {
+        font-size: 12px;
+      }
+      .choice-sub {
+        display: none;
+      }
+      .nudge-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 14px;
+      }
+      .resonance-meta {
+        margin-top: 2px;
+        font-size: 11px;
+      }
+      .resonance-deg {
+        font-size: 12px;
+      }
+      .shield-bar-wrap {
+        height: 8px;
+        margin-bottom: 5px;
+      }
+      .btn-gust, .btn-synth {
+        min-height: 34px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .hint-line {
+        display: none;
+      }
+      .tutorial-card {
+        max-width: 225px;
+        padding: 7px 9px;
+      }
+      .tutorial-title {
+        font-size: 13px;
+        margin-bottom: 2px;
+      }
+      .tutorial-body {
+        font-size: 11px;
+        line-height: 1.3;
+      }
+    }
+
+    /* Portrait Phone Layout */
+    @media (max-width: 680px) and (orientation: portrait) {
+      #hud-root {
+        padding: calc(8px + var(--safe-top)) 10px calc(8px + var(--safe-bottom)) 10px;
+      }
+      .top-bar {
+        gap: 6px;
+      }
+      .world-tabs {
+        width: 100%;
+        justify-content: space-between;
+        gap: 2px;
+        padding: 3px 4px;
+      }
+      .world-tab {
+        padding: 5px 7px;
+        font-size: 11px;
+        min-height: 36px;
+        gap: 4px;
+      }
+      .world-tab .status-dot {
+        width: 7px;
+        height: 7px;
+      }
+      .workspace-row {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .stage-left {
+        height: auto;
+        max-width: 100%;
+        width: 100%;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .world-header-card {
+        display: none;
+      }
+      .tutorial-card {
+        max-width: 100%;
+        padding: 8px 10px;
+      }
+      .tutorial-title {
+        font-size: 14px;
+        margin-bottom: 2px;
+      }
+      .tutorial-body {
+        font-size: 12px;
+        line-height: 1.32;
+      }
+      .control-deck {
+        width: 100%;
+        max-height: 41dvh;
+        padding: 8px 9px;
+        gap: 6px;
+      }
+      .control-section {
+        padding: 6px 8px;
+      }
+      .choice-btn {
+        min-height: 40px;
+        padding: 4px;
+      }
+      .btn-gust, .btn-synth {
+        min-height: 42px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="aurora-canvas"></canvas>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-root" class="hidden">
+    <div class="top-bar">
+      <div class="world-tabs interactive" id="world-tabs" role="tablist" aria-label="Planetary Worlds"></div>
+      <div class="top-actions interactive">
+        <div class="pill-stat" id="gallery-progress" title="Synthesized Worlds">★ 0 / 5</div>
+        <button class="icon-btn" id="btn-uv-lens" type="button" title="Toggle Visible + UV or UV Spectrometer View">UV Lens: Mix</button>
+        <button class="icon-btn" id="btn-guide" type="button" title="Space Weather Glossary">Guide</button>
+        <button class="icon-btn" id="btn-mute" type="button" title="Toggle Audio">SFX: On</button>
+      </div>
+    </div>
+
+    <div class="workspace-row">
+      <div class="stage-left">
+        <div class="world-header-card">
+          <h2 class="world-header-title">
+            <span id="hud-world-name">Earth</span>
+            <span class="world-header-badge" id="hud-world-badge">Visible + UV</span>
+          </h2>
+          <p class="world-header-sub" id="hud-world-sub">Oxygen &amp; Nitrogen skies painted by a classic bar-magnet dipole.</p>
+        </div>
+
+        <div class="tutorial-card interactive hidden" id="tutorial-card">
+          <div class="tutorial-top">
+            <span class="tutorial-step-pill" id="tutorial-step-pill">Step 1 of 4</span>
+            <button class="tutorial-skip" id="btn-tutorial-skip" type="button">Skip Guide</button>
+          </div>
+          <h3 class="tutorial-title" id="tutorial-title">Match Atmospheric Gas</h3>
+          <p class="tutorial-body" id="tutorial-body">Select Earth's oxygen and nitrogen atmosphere to see emerald green and crimson glow.</p>
+        </div>
+      </div>
+
+      <aside class="control-deck interactive" id="control-deck" aria-label="Aurora Synthesizer Controls">
+        <!-- 1. Atmospheric Gas -->
+        <section class="control-section" id="sec-gas">
+          <div class="section-head">
+            <span class="section-label">1. Atmospheric Gas</span>
+            <span class="match-badge" id="badge-gas">Select Gas</span>
+          </div>
+          <div class="choice-grid" id="gas-choices">
+            <button class="choice-btn" data-gas="O2_N2" type="button">
+              <span class="choice-main">O₂ / N₂</span>
+              <span class="choice-sub">Oxygen · Nitro</span>
+            </button>
+            <button class="choice-btn" data-gas="H2" type="button">
+              <span class="choice-main">H₂</span>
+              <span class="choice-sub">Hydrogen</span>
+            </button>
+            <button class="choice-btn" data-gas="CO2" type="button">
+              <span class="choice-main">CO₂</span>
+              <span class="choice-sub">Carbon Diox.</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. Magnetic Field Geometry -->
+        <section class="control-section" id="sec-field">
+          <div class="section-head">
+            <span class="section-label">2. Magnetic Field</span>
+            <span class="match-badge" id="badge-field">Select Field</span>
+          </div>
+          <div class="choice-grid" id="field-choices">
+            <button class="choice-btn" data-field="dipole" type="button">
+              <span class="choice-main">Dipole</span>
+              <span class="choice-sub">Global Poles</span>
+            </button>
+            <button class="choice-btn" data-field="tilted_offset" type="button">
+              <span class="choice-main">Tilted Offset</span>
+              <span class="choice-sub">Off-Center</span>
+            </button>
+            <button class="choice-btn" data-field="crustal_patches" type="button">
+              <span class="choice-main">Crustal</span>
+              <span class="choice-sub">Rock Patches</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Resonance Slider -->
+        <section class="control-section" id="sec-tilt">
+          <div class="section-head">
+            <span class="section-label">3. Resonance Tilt Angle</span>
+            <span class="match-badge" id="badge-tilt">Dial Tilt</span>
+          </div>
+          <div class="slider-row">
+            <button class="nudge-btn" id="btn-tilt-minus" type="button" aria-label="Decrease tilt angle">−</button>
+            <input class="resonance-slider" id="tilt-slider" type="range" min="0" max="70" step="1" value="32" aria-label="Dipole Tilt Angle">
+            <button class="nudge-btn" id="btn-tilt-plus" type="button" aria-label="Increase tilt angle">+</button>
+          </div>
+          <div class="resonance-meta">
+            <span>Axis Tilt: <span class="resonance-deg" id="tilt-deg-val">32°</span></span>
+            <span id="resonance-pct">Resonance: 42%</span>
+          </div>
+        </section>
+
+        <!-- 4. Shield Stability & Synthesize -->
+        <section class="control-section" id="sec-shield">
+          <div class="section-head">
+            <span class="section-label">4. Shield Stability Gauge</span>
+            <span class="match-badge" id="badge-shield">Untested</span>
+          </div>
+          <div class="shield-bar-wrap">
+            <div class="shield-bar-fill" id="shield-bar-fill"></div>
+          </div>
+          <div class="action-row">
+            <button class="btn-gust" id="btn-test-gust" type="button">⚡ Test Solar Gust</button>
+            <button class="btn-synth" id="btn-synthesize" type="button">✦ Synthesize</button>
+          </div>
+          <p class="hint-line" id="console-hint">Match gas, field, and tilt, then test the magnetic shield!</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div class="title-overlay" id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Comparative Space-Weather Studio</div>
+      <h1 class="title-h1">PLANETARY AURORA GALLERY</h1>
+      <p class="title-desc">
+        Step into the cosmic light lab! Match each planet's atmospheric gases, magnetic field geometry, and resonance tilt to paint real visible and ultraviolet auroras across our solar system.
+      </p>
+      <div class="title-worlds-strip">
+        <span class="title-world-chip">Earth</span>
+        <span class="title-world-chip">Jupiter</span>
+        <span class="title-world-chip">Saturn</span>
+        <span class="title-world-chip">Uranus</span>
+        <span class="title-world-chip">Mars</span>
+      </div>
+      <button class="title-cta" id="btn-start-gallery" type="button">ENTER GALLERY</button>
+    </div>
+  </div>
+
+  <!-- Science Discovery / Concept / Glossary Modal -->
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-kicker" id="modal-kicker">Space-Weather Concept</div>
+      <h2 class="modal-title" id="modal-title">Welcome to the Aurora Lab</h2>
+      <p class="modal-body" id="modal-body"></p>
+      <div class="modal-box hidden" id="modal-realworld-box">
+        <div class="modal-box-title" id="modal-realworld-title">Real-World Science Tool</div>
+        <p id="modal-realworld-text"></p>
+      </div>
+      <div class="vocab-list hidden" id="modal-vocab-list"></div>
+      <div class="modal-actions" id="modal-actions">
+        <button class="modal-btn primary" id="btn-modal-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

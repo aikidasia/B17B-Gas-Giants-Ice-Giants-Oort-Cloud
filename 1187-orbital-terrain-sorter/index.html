@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Orbital Terrain Sorter — Planetary Geology Field Guide</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="Orbital Terrain Sorter Conveyor Belt"></canvas>
+
+  <!-- Title Overlay (transparent over live animated conveyor belt) -->
+  <div id="titleOverlay" class="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Comparative Planetary Geology</div>
+      <h1 class="title-main">ORBITAL TERRAIN SORTER</h1>
+      <p class="title-sub">
+        Decode unlabeled orbital photo and radar tiles from eight Solar System worlds.
+        Sort each landform by its dominant geological sculptor and deduce the mystery world!
+      </p>
+      <div class="title-sculptors">
+        <span class="sculptor-pill" style="color:#f59e0b">1 • IMPACTS</span>
+        <span class="sculptor-pill" style="color:#ef4444">2 • VOLCANISM</span>
+        <span class="sculptor-pill" style="color:#a855f7">3 • TECTONICS</span>
+        <span class="sculptor-pill" style="color:#06b6d4">4 • EROSION</span>
+      </div>
+      <div class="title-actions">
+        <button type="button" id="btnStartShift" class="btn-primary">START SHIFT ▸</button>
+        <button type="button" id="btnTitleGlossary" class="btn-secondary">Field Guide</button>
+      </div>
+      <div id="titleBestScore" class="title-best">8 SOLAR SYSTEM WORLDS</div>
+    </div>
+  </div>
+
+  <!-- Top Telemetry HUD -->
+  <header id="topHud" class="top-hud hidden">
+    <div class="hud-cluster">
+      <div class="hud-pill">
+        <span id="hudShiftBadge" class="shift-badge">SHIFT 1/8 • MYSTERY WORLD</span>
+        <span class="progress-wrap">
+          <span class="progress-bar"><span id="hudProgressFill" class="progress-fill"></span></span>
+          <span id="hudProgressText" class="progress-text">0/4 TILES</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="hud-cluster">
+      <div class="hud-pill">
+        <div class="hud-metric">
+          <span class="metric-label">SCORE</span>
+          <span id="hudScoreVal" class="metric-val">0</span>
+        </div>
+        <div class="hud-metric">
+          <span class="metric-label">STREAK</span>
+          <span id="hudStreakVal" class="metric-val streak">—</span>
+        </div>
+        <div id="hudLivesWrap" class="lives-wrap" aria-label="Shield Integrity"></div>
+      </div>
+
+      <button type="button" id="btnHudGlossary" class="icon-btn" title="Field Guide &amp; Glossary [G]">Guide</button>
+      <button type="button" id="btnMute" class="icon-btn" aria-label="Mute audio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /></svg></button>
+      <button type="button" id="btnPause" class="icon-btn" aria-label="Pause game"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></svg></button>
+    </div>
+  </header>
+
+  <!-- Inline Interactive Tutorial Banner -->
+  <div id="tutorialStrip" class="tutorial-strip hidden"></div>
+
+  <!-- Instant Feedback / Corrective Tip Toast -->
+  <div id="feedbackToast" class="feedback-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Bottom Instrument & Sorting Gate Dock -->
+  <footer id="bottomDock" class="bottom-dock hidden">
+    <div class="instrument-bar">
+      <div class="tool-group">
+        <button type="button" id="btnOptical" class="tool-btn active" title="Optical Camera [O]">OPTICAL [O]</button>
+        <button type="button" id="btnRadar" class="tool-btn locked" title="Orbital SAR Radar [R] — Unlocks Shift 3">RADAR [R]</button>
+        <button type="button" id="btnRelief" class="tool-btn locked" title="Relief &amp; Slope Scanner [E] — Unlocks Shift 2">RELIEF SCAN [E]</button>
+      </div>
+      <div id="sensorClueText" class="sensor-clue">SURFACE: Silicate Rock &amp; Basalt • ATMO: None</div>
+    </div>
+
+    <div id="gatesGrid" class="gates-grid" role="group" aria-label="Geological Sculptor Sorting Gates"></div>
+  </footer>
+
+  <!-- Concept / Tutorial Explanation Pop-Up -->
+  <div id="popupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Mystery World Deduction Modal -->
+  <div id="deductionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Field Guide & Glossary Modal -->
+  <div id="glossaryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glossary-card">
+      <div class="glossary-header">
+        <div>
+          <div class="modal-badge" style="margin-bottom:4px">K–12 PLANETARY GEOLOGY REFERENCE</div>
+          <h2 class="modal-title" style="margin:0">Field Guide &amp; Glossary</h2>
+        </div>
+        <button type="button" id="btnCloseGlossary" class="icon-btn" aria-label="Close Field Guide">✕</button>
+      </div>
+      <div class="glossary-tabs">
+        <button type="button" id="tabGlossaryTerms" class="tab-btn active">Glossary Terms</button>
+        <button type="button" id="tabGlossaryWorlds" class="tab-btn">Solar System Worlds</button>
+      </div>
+      <div id="glossaryBody" class="glossary-body"></div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:420px;text-align:center">
+      <div class="modal-badge">ORBITAL FEED PAUSED</div>
+      <h2 class="modal-title">Shift Paused</h2>
+      <p class="modal-body">Take a breather or open the Field Guide to review landforms and planetary clues.</p>
+      <div class="modal-actions" style="justify-content:center">
+        <button type="button" id="btnRestartFromPause" class="btn-secondary">Restart</button>
+        <button type="button" id="btnResumeGame" class="btn-primary">Resume Shift ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Expedition Complete Modal -->
+  <div id="endModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:480px;text-align:center">
+      <div id="endModalBadge" class="modal-badge">SHIFT SUMMARY</div>
+      <h2 id="endModalTitle" class="modal-title">Orbital Shift Ended</h2>
+      <div id="endModalStats" class="stats-grid"></div>
+      <div class="modal-actions" style="justify-content:center">
+        <button type="button" id="btnEndGlossary" class="btn-secondary">Field Guide</button>
+        <button type="button" id="btnPlayAgain" class="btn-primary">PLAY AGAIN ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Comet Tail Navigator</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(8, 17, 38, 0.86);
+      --bg-panel-solid: rgba(10, 20, 44, 0.95);
+      --border-cyan: rgba(76, 212, 255, 0.48);
+      --border-gold: rgba(255, 198, 92, 0.55);
+      --cyan: #5ce1ff;
+      --gold: #ffcb66;
+      --flare: #ff5b7f;
+      --ok: #5ef2a5;
+      --text-main: #edf6ff;
+      --text-muted: #9db8d8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050b1a;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top))
+               max(14px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom))
+               max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---- Top HUD Bar ---- */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 6px 11px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 78px;
+    }
+
+    .hud-pill.gold {
+      border-color: var(--border-gold);
+    }
+
+    .hud-label {
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .hud-val {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.15;
+      color: var(--text-main);
+    }
+
+    .hud-val.cyan { color: var(--cyan); }
+    .hud-val.gold { color: var(--gold); }
+    .hud-val.ok { color: var(--ok); }
+    .hud-val.warn { color: var(--flare); }
+
+    .integrity-bar {
+      width: 82px;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .integrity-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #5ef2a5, #5ce1ff);
+      transition: width 0.2s ease;
+    }
+
+    .hud-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 13px;
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover, .hud-btn:focus-visible {
+      border-color: var(--gold);
+      background: rgba(18, 34, 68, 0.94);
+      outline: none;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ---- Middle Alert / Puzzle Track ---- */
+    #hud-alerts {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .alert-banner {
+      background: rgba(58, 12, 32, 0.92);
+      border: 1.5px solid var(--flare);
+      border-radius: 12px;
+      padding: 8px 18px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      color: #ffd7e1;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 0 24px rgba(255, 91, 127, 0.45);
+      animation: pulseAlert 0.65s ease-in-out infinite alternate;
+      text-align: center;
+    }
+
+    @keyframes pulseAlert {
+      from { transform: scale(1); box-shadow: 0 0 14px rgba(255, 91, 127, 0.35); }
+      to { transform: scale(1.03); box-shadow: 0 0 28px rgba(255, 91, 127, 0.75); }
+    }
+
+    #puzzle-banner {
+      background: rgba(12, 26, 56, 0.92);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 8px 16px;
+      min-width: 260px;
+      max-width: 420px;
+      width: min(92vw, 400px);
+      box-shadow: 0 0 24px rgba(255, 203, 102, 0.3);
+    }
+
+    .puzzle-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+
+    .puzzle-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .puzzle-meter {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .puzzle-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      transition: width 0.1s linear;
+    }
+
+    /* ---- Bottom Tutorial / Control Strip ---- */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #tutorial-card {
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 12px 16px;
+      max-width: 560px;
+      width: min(94vw, 560px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+
+    .tut-step-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .tut-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gold);
+      margin: 0 0 4px 0;
+    }
+
+    .tut-body {
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    #control-hint {
+      background: rgba(7, 15, 34, 0.78);
+      border: 1px solid rgba(118, 178, 255, 0.28);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+
+    #control-hint strong.cyan { color: var(--cyan); }
+    #control-hint strong.gold { color: var(--gold); }
+
+    /* ---- Fullscreen / Modal Overlays ---- */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+      background: radial-gradient(circle at center, rgba(6, 15, 36, 0.42), rgba(3, 8, 22, 0.76));
+      pointer-events: auto;
+    }
+
+    .card-panel {
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 18px;
+      padding: 24px 26px;
+      max-width: 520px;
+      width: min(94vw, 520px);
+      max-height: 88dvh;
+      overflow-y: auto;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75), 0 0 36px rgba(92, 225, 255, 0.16);
+      text-align: center;
+    }
+
+    .card-panel.gold-border {
+      border-color: var(--border-gold);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75), 0 0 36px rgba(255, 203, 102, 0.2);
+    }
+
+    .title-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 0 0 10px 0;
+      background: linear-gradient(95deg, #ffffff 10%, #7ce9ff 52%, #ffd275 92%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--text-muted);
+      margin: 0 0 18px 0;
+    }
+
+    .legend-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .legend-chip {
+      background: rgba(14, 29, 62, 0.85);
+      border: 1px solid rgba(118, 178, 255, 0.35);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .dot.gold { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #2fb8ff 0%, #2478e5 55%, #f2a93b 125%);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.05em;
+      padding: 13px 28px;
+      min-height: 48px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(47, 184, 255, 0.4);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      filter: brightness(1.12);
+      outline: none;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      background: rgba(18, 34, 68, 0.88);
+      border: 1px solid var(--border-cyan);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 16px;
+      min-height: 44px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover, .secondary-btn:focus-visible {
+      border-color: var(--gold);
+      outline: none;
+    }
+
+    .best-score-note {
+      margin-top: 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--gold);
+    }
+
+    /* ---- Science Concept Pop-up ---- */
+    .concept-card {
+      text-align: left;
+    }
+
+    .concept-tag {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(92, 225, 255, 0.14);
+      border: 1px solid rgba(92, 225, 255, 0.4);
+      border-radius: 99px;
+      padding: 4px 10px;
+      margin-bottom: 8px;
+    }
+
+    .concept-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--gold);
+      margin: 0 0 10px 0;
+    }
+
+    .concept-plain {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin: 0 0 12px 0;
+    }
+
+    .concept-realworld {
+      background: rgba(20, 42, 82, 0.65);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d6e8ff;
+      margin-bottom: 16px;
+    }
+
+    .concept-realworld strong {
+      color: var(--gold);
+      display: block;
+      margin-bottom: 3px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* ---- Field Guide Modal ---- */
+    .guide-list {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 16px 0;
+    }
+
+    .guide-item {
+      background: rgba(15, 31, 64, 0.72);
+      border: 1px solid rgba(92, 225, 255, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .guide-item h4 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      color: var(--cyan);
+    }
+
+    .guide-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    .spectra-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .spectra-badge {
+      background: rgba(255, 203, 102, 0.14);
+      border: 1px solid var(--border-gold);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* ---- Summary Stats ---- */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px 0;
+    }
+
+    .summary-stat {
+      background: rgba(14, 30, 62, 0.8);
+      border: 1px solid rgba(92, 225, 255, 0.28);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .summary-stat .hud-val {
+      font-size: 20px;
+      margin-top: 2px;
+    }
+
+    /* ---- Compact Phone Adjustments ---- */
+    @media (max-width: 640px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top))
+                 max(10px, env(safe-area-inset-right))
+                 max(8px, env(safe-area-inset-bottom))
+                 max(10px, env(safe-area-inset-left));
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        min-width: 64px;
+      }
+      .hud-val {
+        font-size: 14px;
+      }
+      .integrity-bar {
+        width: 62px;
+      }
+      .card-panel {
+        padding: 18px 16px;
+      }
+      #control-hint {
+        font-size: 12px;
+        padding: 5px 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top Telemetry HUD (visible during gameplay) -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Phase</span>
+          <span id="hud-phase" class="hud-val cyan">INBOUND</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Alignment</span>
+          <span id="hud-accuracy" class="hud-val ok">100%</span>
+        </div>
+        <div class="hud-pill gold">
+          <span class="hud-label">Spectra</span>
+          <span id="hud-spectra" class="hud-val gold">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Integrity</span>
+          <div class="integrity-bar">
+            <div id="hud-integrity-fill" class="integrity-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill gold">
+          <span class="hud-label">Orbit / Score</span>
+          <span id="hud-score" class="hud-val">1/3 · 0</span>
+        </div>
+        <button id="btn-guide" class="hud-btn interactive" type="button" aria-label="Open Science Field Guide">Guide</button>
+        <button id="btn-mute" class="hud-btn interactive" type="button" aria-label="Toggle Sound">SFX On</button>
+      </div>
+    </div>
+
+    <!-- Center Alerts: Solar Flare & Perihelion Timed Puzzle -->
+    <div id="hud-alerts">
+      <div id="flare-banner" class="alert-banner hidden">
+        MAGNETIC SOLAR FLARE INCOMING! BRACE TAIL VECTORS
+      </div>
+      <div id="puzzle-banner" class="hidden">
+        <div class="puzzle-head">
+          <span>PERIHELION VECTOR PUZZLE</span>
+          <span id="puzzle-timer">14.0s</span>
+        </div>
+        <div class="puzzle-sub">Hold both tails at ≥80% lock before passing perihelion!</div>
+        <div class="puzzle-meter">
+          <div id="puzzle-fill" class="puzzle-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive Tutorial / Control Hint -->
+    <div id="hud-bottom" class="hidden">
+      <div id="tutorial-card" class="interactive hidden">
+        <div class="tut-header">
+          <span id="tut-step-badge" class="tut-step-badge">TUTORIAL 1 / 4</span>
+          <button id="btn-skip-tut" class="secondary-btn" type="button" style="padding: 5px 12px; min-height: 36px; font-size: 12px;">Skip Tutorial</button>
+        </div>
+        <h3 id="tut-title" class="tut-title">Align the Blue Ion Tail</h3>
+        <p id="tut-body" class="tut-body"></p>
+        <div id="tut-actions" class="tut-actions hidden">
+          <button id="btn-tut-next" class="primary-btn" type="button" style="padding: 8px 18px; min-height: 44px; font-size: 14px;">Launch Mission</button>
+        </div>
+      </div>
+
+      <div id="control-hint">
+        Drag <strong class="cyan">Blue ION</strong> &amp; <strong class="gold">Gold DUST</strong> rings (or keys A/D &amp; ←/→) to align tails away from the Sun
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="card-panel">
+      <div class="title-eyebrow">Astronomy Orbital Simulation</div>
+      <h1 class="title-main">Comet Tail Navigator</h1>
+      <p class="title-sub">
+        Chart a comet’s twin anti-sunward tails as it swings around the Sun—and discover why both tails point <strong>ahead</strong> of the comet as it races away!
+      </p>
+      <div class="legend-row">
+        <div class="legend-chip"><span class="dot cyan"></span> Blue Ion Tail: Straight Solar Wind</div>
+        <div class="legend-chip"><span class="dot gold"></span> Golden Dust Tail: Curved Sunlight</div>
+      </div>
+      <button id="btn-start" class="primary-btn" type="button">Start Mission</button>
+      <div id="title-best" class="best-score-note hidden">Best Score: 0</div>
+    </div>
+  </div>
+
+  <!-- Science Concept Pop-up Modal -->
+  <div id="concept-overlay" class="overlay-backdrop hidden">
+    <div class="card-panel gold-border concept-card">
+      <span id="concept-tag" class="concept-tag">NEW CONCEPT</span>
+      <h2 id="concept-title" class="concept-title">Blue Ion Tail</h2>
+      <p id="concept-plain" class="concept-plain"></p>
+      <div class="concept-realworld">
+        <strong>Real-World Science</strong>
+        <span id="concept-realworld"></span>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="primary-btn" type="button" style="padding: 10px 22px; min-height: 44px; font-size: 15px;">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Science Field Guide Modal -->
+  <div id="guide-overlay" class="overlay-backdrop hidden">
+    <div class="card-panel concept-card">
+      <span class="concept-tag">OBSERVATORY FIELD GUIDE</span>
+      <h2 class="concept-title" style="margin-bottom: 4px;">Comet Science Log</h2>
+      <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Collected Coma Spectra</div>
+      <div id="guide-spectra" class="spectra-grid"></div>
+      <div id="guide-concepts" class="guide-list"></div>
+      <div class="modal-footer">
+        <button id="btn-guide-close" class="primary-btn" type="button" style="padding: 10px 22px; min-height: 44px; font-size: 15px;">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete / Game Over Modal -->
+  <div id="gameover-overlay" class="overlay-backdrop hidden">
+    <div class="card-panel gold-border">
+      <div id="go-eyebrow" class="title-eyebrow">MISSION DEBRIEF</div>
+      <h2 id="go-title" class="title-main" style="font-size: clamp(26px, 4.4vw, 36px);">Mission Complete!</h2>
+      <p id="go-subtitle" class="title-sub"></p>
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <div class="hud-label">Final Score</div>
+          <div id="go-score" class="hud-val gold">0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="hud-label">Best Score</div>
+          <div id="go-best" class="hud-val cyan">0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="hud-label">Spectra Analyzed</div>
+          <div id="go-spectra" class="hud-val ok">0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="hud-label">Perihelion Puzzles</div>
+          <div id="go-puzzles" class="hud-val">0</div>
+        </div>
+      </div>
+      <button id="btn-restart" class="primary-btn" type="button">Fly Another Orbit</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

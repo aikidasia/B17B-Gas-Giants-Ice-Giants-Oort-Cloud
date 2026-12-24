@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Oceans Beyond Earth — Solar System Water Inventory</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060e1f;
+      --panel-bg: rgba(8, 18, 38, 0.86);
+      --panel-bg-strong: rgba(7, 16, 35, 0.94);
+      --border-cyan: rgba(56, 189, 248, 0.34);
+      --border-bright: rgba(103, 232, 249, 0.72);
+      --sapphire: #2563eb;
+      --cyan: #38bdf8;
+      --cyan-bright: #7dd3fc;
+      --teal: #2dd4bf;
+      --gold: #fbbf24;
+      --amber: #f59e0b;
+      --text-main: #f0f9ff;
+      --text-soft: #bae6fd;
+      --text-muted: #7da2c2;
+      --success: #34d399;
+      --warn: #fcd34d;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      transition: opacity 0.3s ease;
+    }
+
+    #ui-root.hud-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .mono {
+      font-family: 'Space Mono', ui-monospace, monospace;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(12, 34, 72, 0.35), rgba(4, 10, 24, 0.78));
+      pointer-events: auto;
+      transition: opacity 0.35s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-card {
+      width: min(580px, 94vw);
+      background: linear-gradient(165deg, rgba(10, 24, 52, 0.92), rgba(5, 14, 32, 0.95));
+      border: 1.5px solid var(--border-bright);
+      border-radius: 20px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(30px, 5.2vw, 46px);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      background: linear-gradient(180deg, #ffffff 10%, #7dd3fc 65%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.25);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 18px;
+      max-width: 460px;
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.48;
+      color: var(--text-soft);
+    }
+
+    .title-stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .title-stat {
+      background: rgba(15, 34, 68, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .title-stat .val {
+      display: block;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--cyan-bright);
+    }
+
+    .title-stat .lbl {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 12px 26px;
+      border-radius: 12px;
+      border: 1.5px solid #7dd3fc;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(37, 99, 235, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 8px 28px rgba(56, 189, 248, 0.55);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(12, 28, 58, 0.85);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(24, 52, 98, 0.92);
+      border-color: var(--border-bright);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-gold {
+      border-color: rgba(251, 191, 36, 0.8);
+      background: linear-gradient(135deg, #d97706, #b45309);
+      color: #fffbeb;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-success {
+      border-color: rgba(52, 211, 153, 0.8);
+      background: linear-gradient(135deg, #059669, #047857);
+      color: #ecfdf5;
+    }
+
+    .btn-small {
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .hud-brand-sub {
+      font-size: 11px;
+      color: var(--cyan-bright);
+    }
+
+    .mode-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      padding: 4px;
+      backdrop-filter: blur(8px);
+    }
+
+    .mode-tab {
+      min-height: 40px;
+      padding: 6px 13px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-soft);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.72), rgba(37, 99, 235, 0.72));
+      border-color: var(--border-bright);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 6px 11px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-pill .accent {
+      color: var(--gold);
+    }
+
+    /* Middle Lab Area */
+    .mid-stage {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 0;
+      margin: 8px 0;
+      position: relative;
+    }
+
+    .side-panel {
+      width: min(330px, 34vw);
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 13px 14px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 189, 248, 0.4) transparent;
+    }
+
+    .side-panel.hidden {
+      display: none;
+    }
+
+    .panel-kicker {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      font-weight: 700;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .panel-desc {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text-soft);
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .metric-box {
+      background: rgba(14, 32, 64, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 10px;
+      padding: 8px 9px;
+    }
+
+    .metric-box .k {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .metric-box .v {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan-bright);
+      margin-top: 2px;
+    }
+
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .control-row > button {
+      flex: 1;
+      min-width: 90px;
+    }
+
+    .progress-bar-wrap {
+      background: rgba(15, 34, 68, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8, #34d399);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .workflow-tag {
+      font-size: 12px;
+      color: #a5f3fc;
+      background: rgba(6, 78, 119, 0.42);
+      border-left: 3px solid var(--cyan);
+      padding: 7px 10px;
+      border-radius: 0 8px 8px 0;
+      line-height: 1.4;
+    }
+
+    .tutorial-banner {
+      background: linear-gradient(155deg, rgba(14, 48, 92, 0.94), rgba(10, 28, 60, 0.96));
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .tutorial-banner .tut-kicker {
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .tutorial-banner .tut-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .tutorial-banner .tut-body {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-soft);
+    }
+
+    .tutorial-banner .tut-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .tutorial-banner .tut-actions > button {
+      flex: 1;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    .glossary-link {
+      color: var(--gold);
+      text-decoration: underline dotted rgba(251, 191, 36, 0.85);
+      text-underline-offset: 3px;
+      cursor: pointer;
+      font-weight: 700;
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .glossary-link:hover {
+      color: #fde68a;
+    }
+
+    .checklist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(14, 30, 58, 0.6);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+    }
+
+    .checklist-row.done {
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    /* Depth Slider inside Panel */
+    .depth-slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(12, 28, 56, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .depth-slider-wrap input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      height: 28px;
+      cursor: pointer;
+    }
+
+    /* Habitability Ranking List */
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(12, 28, 58, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .rank-item.matched {
+      border-color: rgba(52, 211, 153, 0.6);
+      background: rgba(6, 56, 48, 0.55);
+    }
+
+    .rank-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--cyan-bright);
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .rank-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rank-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .rank-meta {
+      font-size: 11.5px;
+      color: var(--text-soft);
+    }
+
+    .rank-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(15, 36, 72, 0.9);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    /* Bottom World Selector Strip */
+    .bottom-dock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .world-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 100%;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 6px 8px;
+      backdrop-filter: blur(8px);
+      scrollbar-width: none;
+    }
+
+    .world-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .world-chip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 5px 11px 5px 7px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: rgba(12, 26, 54, 0.72);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .world-chip.active {
+      border-color: var(--border-bright);
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.72), rgba(37, 99, 235, 0.68));
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .world-chip.locked {
+      opacity: 0.52;
+      filter: grayscale(0.45);
+    }
+
+    .world-chip img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: contain;
+    }
+
+    .world-chip .chip-sub {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 400;
+      color: var(--cyan-bright);
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .world-chip.completed .chip-sub {
+      color: var(--success);
+    }
+
+    /* Modals (Tutorial, Concept Popup, Quiz, Glossary, Mission Complete) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(3, 9, 22, 0.74);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(540px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, rgba(11, 26, 56, 0.97), rgba(6, 15, 34, 0.98));
+      border: 1.5px solid var(--border-bright);
+      border-radius: 18px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), 0 0 32px rgba(56, 189, 248, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 3px 0 0;
+      font-size: 22px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--text-soft);
+    }
+
+    .modal-body p {
+      margin: 0 0 10px;
+    }
+
+    .modal-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      min-height: 46px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(14, 32, 66, 0.82);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--border-bright);
+      background: rgba(24, 54, 104, 0.9);
+    }
+
+    .quiz-opt.correct {
+      border-color: var(--success);
+      background: rgba(6, 78, 59, 0.72);
+      color: #ecfdf5;
+    }
+
+    .quiz-opt.wrong-try {
+      border-color: var(--amber);
+      background: rgba(120, 53, 15, 0.45);
+    }
+
+    .hint-box {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      border-radius: 11px;
+      padding: 11px 13px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #fef3c7;
+    }
+
+    .hint-box.success {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #d1fae5;
+    }
+
+    .glossary-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .glossary-entry {
+      background: rgba(14, 32, 64, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+
+    .glossary-entry .term {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .glossary-entry .def {
+      font-size: 13.5px;
+      color: var(--text-soft);
+      line-height: 1.45;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* Toast Banner */
+    #toast-banner {
+      position: fixed;
+      bottom: calc(74px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 45;
+      background: rgba(8, 24, 52, 0.94);
+      border: 1px solid var(--border-bright);
+      color: #e0f2fe;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 88vw;
+      text-align: center;
+    }
+
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive adjustments for smaller / portrait / landscape phone viewports */
+    @media (max-width: 900px) {
+      .hud-brand-sub {
+        display: none;
+      }
+      .side-panel {
+        width: min(290px, 42vw);
+        padding: 11px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      #ui-root {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .top-hud {
+        gap: 6px;
+      }
+      .hud-brand {
+        display: none;
+      }
+      .mode-tabs {
+        flex: 1;
+        justify-content: space-between;
+      }
+      .mode-tab {
+        flex: 1;
+        padding: 6px 6px;
+        font-size: 12px;
+      }
+      .mid-stage {
+        flex-direction: column;
+        justify-content: flex-end;
+        margin: 6px 0;
+      }
+      .side-panel {
+        width: 100%;
+        max-height: 44dvh;
+      }
+      .panel-title {
+        font-size: 17px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 6px 10px;
+      }
+      .hud-brand {
+        display: none;
+      }
+      .side-panel {
+        width: min(275px, 38vw);
+        padding: 9px 10px;
+        gap: 6px;
+      }
+      .panel-title {
+        font-size: 16px;
+      }
+      .panel-desc {
+        font-size: 12px;
+      }
+      .world-chip {
+        min-height: 38px;
+        padding: 4px 9px 4px 6px;
+        font-size: 12px;
+      }
+      .world-chip img {
+        width: 22px;
+        height: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Oceans Beyond Earth interactive solar system oceanography visualization"></canvas>
+
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">Astrobiology Oceanography Simulation</div>
+      <h1>OCEANS BEYOND EARTH</h1>
+      <p class="title-subtitle">
+        Earth feels like the ocean planet—until you look beneath the ice. Inventory every hidden sea in the Solar System, dive into deep pressure diagrams, and rank where alien life has the best shot.
+      </p>
+      <div class="title-stats-strip">
+        <div class="title-stat">
+          <span class="val mono">7</span>
+          <span class="lbl">Ocean Worlds</span>
+        </div>
+        <div class="title-stat">
+          <span class="val mono">25×+</span>
+          <span class="lbl">Ganymede's Water</span>
+        </div>
+        <div class="title-stat">
+          <span class="val mono">3</span>
+          <span class="lbl">Science Labs</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-mission" class="btn-primary" type="button">Launch Mission</button>
+        <button id="btn-title-glossary" class="btn-secondary" type="button">Field Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main HUD Overlay -->
+  <div id="ui-root" class="hud-hidden">
+    <!-- Top Bar -->
+    <header class="top-hud">
+      <div class="hud-brand interactive">
+        <div>
+          <div class="hud-brand-title">OCEANS BEYOND EARTH</div>
+          <div class="hud-brand-sub" id="hud-mission-progress">1 / 7 Worlds Unlocked</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs interactive" aria-label="Science lab modes">
+        <button class="mode-tab active" data-mode="volume" type="button">1. Water Spheres</button>
+        <button class="mode-tab" data-mode="depth" type="button">2. Ocean Depth</button>
+        <button class="mode-tab" data-mode="habitability" type="button">3. Habitability</button>
+      </nav>
+
+      <div class="hud-controls interactive">
+        <div class="hud-pill" title="Astrobiology Inventory Score">
+          <span>LOG</span>
+          <span class="accent mono" id="hud-score">0</span>
+        </div>
+        <button id="btn-glossary" class="btn-secondary btn-small" type="button" title="Open Plain-Language Science Glossary">Glossary</button>
+        <button id="btn-tutorial" class="btn-secondary btn-small" type="button" title="Replay Interactive Tutorial">Guide</button>
+        <button id="btn-mute" class="btn-secondary btn-small" type="button" aria-label="Toggle Sound">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Middle Stage: Left spacer (for canvas) + Right interactive science panel -->
+    <main class="mid-stage">
+      <div></div>
+      <aside id="lab-panel" class="side-panel interactive" aria-live="polite"></aside>
+    </main>
+
+    <!-- Bottom World Progression Dock -->
+    <footer class="bottom-dock">
+      <div id="world-strip" class="world-strip interactive" role="tablist" aria-label="Solar System Ocean Worlds"></div>
+    </footer>
+  </div>
+
+  <!-- Dynamic Modal Backdrop (Tutorial / Concept Popup / Quiz / Glossary / Victory) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-card" class="modal-card"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

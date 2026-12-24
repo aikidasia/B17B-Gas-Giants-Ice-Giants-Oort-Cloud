@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Solar Extremes Atlas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="cosmos-canvas" aria-hidden="true"></canvas>
+
+  <!-- Title Overlay (over live animated cosmos) -->
+  <div id="title-screen" class="screen-overlay active" role="dialog" aria-label="Solar Extremes Atlas Title">
+    <div class="title-card">
+      <div class="title-badge">K–12 COSMIC PHYSICS ATLAS</div>
+      <h1 class="title-heading">SOLAR EXTREMES<br><span class="accent-cyan">ATLAS</span></h1>
+      <p class="title-subtitle">
+        Sort planetary record cards across <strong>10 extreme physical dimensions</strong> on the Balance Scale Fulcrum to unlock the real physics behind Solar System oddities.
+      </p>
+
+      <div class="title-preview-strip" aria-hidden="true">
+        <div class="mini-planet-pill">
+          <img src="assets/sprites/planets/venus.png" alt="">
+          <span>464 °C</span>
+        </div>
+        <div class="mini-planet-pill">
+          <img src="assets/sprites/planets/saturn.png" alt="">
+          <span>0.69 g/cm³</span>
+        </div>
+        <div class="mini-planet-pill">
+          <img src="assets/sprites/planets/jupiter.png" alt="">
+          <span>9h 55m</span>
+        </div>
+        <div class="mini-planet-pill">
+          <img src="assets/sprites/planets/mars.png" alt="">
+          <span>21.9 km</span>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start" class="btn btn-primary btn-lg" type="button">
+          START CURATING
+        </button>
+        <button id="btn-title-dossier" class="btn btn-ghost" type="button">
+          <span>ATLAS DOSSIER (<span id="title-unlocked-count">0</span>/10)</span>
+        </button>
+      </div>
+      <div class="title-hint" id="title-control-hint">
+        Drag &amp; drop cards or tap to select &amp; place on the fulcrum
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Gameplay HUD & Arena -->
+  <div id="game-shell" class="game-shell hidden">
+    <!-- Top HUD -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <button id="btn-dim-picker" class="hud-pill dim-pill" type="button" title="Switch Dimension">
+          <span class="pill-index" id="hud-dim-index">01/10</span>
+          <span class="pill-title" id="hud-dim-title">Surface Temperature</span>
+          <span class="pill-chevron">▾</span>
+        </button>
+      </div>
+
+      <div class="hud-center">
+        <div class="energy-widget" title="Curator Energy refills on streaks and mechanism unlocks">
+          <div class="energy-label-row">
+            <span class="energy-label">CURATOR ENERGY</span>
+            <span class="energy-val" id="hud-energy-val">100%</span>
+          </div>
+          <div class="energy-track">
+            <div class="energy-fill" id="hud-energy-fill" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="score-chip">
+          <span class="chip-label">SCORE</span>
+          <span class="chip-value" id="hud-score">0</span>
+        </div>
+        <div class="streak-chip" id="hud-streak-chip">
+          <span class="chip-label">STREAK</span>
+          <span class="chip-value" id="hud-streak">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-dossier" class="btn btn-hud" type="button">
+          <span>DOSSIER</span>
+          <span class="badge-count" id="hud-dossier-count">0/10</span>
+        </button>
+        <button id="btn-mute" class="btn btn-icon" type="button" aria-label="Toggle Audio" title="Toggle Audio">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Tutorial / Status Banner -->
+    <div id="tutorial-banner" class="tutorial-banner hidden" role="status">
+      <div class="tutorial-step-tag" id="tutorial-step-tag">TUTORIAL 1/3</div>
+      <div class="tutorial-text" id="tutorial-text"></div>
+      <button id="btn-skip-tutorial" class="btn-link" type="button">Skip</button>
+    </div>
+
+    <!-- Arena Stage -->
+    <main class="arena-main">
+      <!-- Dimension Prompt & Tool Header -->
+      <section class="dimension-banner">
+        <div class="dimension-question-wrap">
+          <div class="dimension-kicker">
+            <span id="dim-category-tag">DIMENSION 1</span>
+            <span class="dot-sep">•</span>
+            <span id="dim-tool-tag" class="tool-tag">TOOL: INFRARED SPECTROMETER</span>
+          </div>
+          <h2 class="dimension-question" id="dim-question">Sort from Coldest to Hottest Surface</h2>
+        </div>
+        <button id="btn-concept-info" class="btn btn-subtle btn-sm" type="button">
+          ? Physics Brief
+        </button>
+      </section>
+
+      <!-- Balance Scale Fulcrum & Spectrum Slots -->
+      <section class="fulcrum-stage" aria-label="Balance Scale Fulcrum">
+        <div class="spectrum-labels">
+          <span class="spec-end spec-low" id="spec-low-label">◀ COLDEST</span>
+          <span class="spec-mid" id="spec-status-text">Place all cards in order, then Weigh</span>
+          <span class="spec-end spec-high" id="spec-high-label">HOTTEST ▶</span>
+        </div>
+
+        <div class="beam-container" id="beam-container">
+          <div class="fulcrum-beam" id="fulcrum-beam">
+            <div class="slots-row" id="slots-row"></div>
+          </div>
+          <div class="fulcrum-pivot" aria-hidden="true">
+            <div class="pivot-ring"></div>
+            <div class="pivot-triangle"></div>
+            <div class="pivot-base"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Action Controls -->
+      <section class="action-bar">
+        <button id="btn-hint" class="btn btn-amber" type="button" title="Use 20 Energy to scan and lock one card">
+          ✦ SCAN HINT <span class="cost-tag">-20⚡</span>
+        </button>
+        <button id="btn-weigh" class="btn btn-primary btn-weigh" type="button" disabled>
+          ⚖ WEIGH &amp; VERIFY
+        </button>
+        <button id="btn-clear" class="btn btn-ghost btn-sm" type="button">
+          CLEAR
+        </button>
+      </section>
+
+      <!-- Unplaced Trading Cards Tray -->
+      <section class="card-tray-section" aria-label="Planetary Record Cards">
+        <div class="tray-header">
+          <span class="tray-title">PLANETARY RECORD CARDS</span>
+          <span class="tray-instruction" id="tray-instruction">Drag a card to a slot, or click a card then click a slot</span>
+        </div>
+        <div class="card-tray" id="card-tray"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Dimension Picker Drawer / Modal -->
+  <div id="dim-picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Select Dimension">
+    <div class="modal-panel modal-md">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker">SOLAR EXTREMES ATLAS</div>
+          <h3 class="modal-title">Select Physical Dimension</h3>
+        </div>
+        <button class="btn-close" id="btn-close-picker" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="dim-grid" id="dim-picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- Pop-Up Explanation Dialogue (Auto-triggers on new concept/dimension) -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Physics Concept Brief">
+    <div class="modal-panel modal-sm">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker" id="concept-kicker">NEW CONCEPT</div>
+          <h3 class="modal-title" id="concept-title">Surface Temperature</h3>
+        </div>
+      </div>
+      <div class="concept-body" id="concept-body"></div>
+      <div class="concept-tip" id="concept-tip"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="btn btn-primary" type="button">GOT IT!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Causal Mechanism Unlock Modal -->
+  <div id="unlock-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Causal Mechanism Unlocked">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header unlock-header">
+        <div>
+          <div class="modal-kicker accent-emerald">CAUSAL MECHANISM UNLOCKED • DOSSIER UPDATED</div>
+          <h3 class="modal-title" id="unlock-title">Runaway Greenhouse Trapping</h3>
+          <div class="unlock-subtitle" id="unlock-subtitle">Why Venus Out-Bakes Closer Mercury</div>
+        </div>
+        <div class="energy-refill-badge" id="unlock-energy-badge">+30⚡ ENERGY</div>
+      </div>
+
+      <div class="unlock-content">
+        <div class="unlock-diagram-box" id="unlock-diagram-box"></div>
+        <div class="unlock-notes-col">
+          <div class="note-block">
+            <div class="note-heading">CURATOR SCIENTIST NOTES</div>
+            <p class="note-text" id="unlock-notes"></p>
+          </div>
+          <div class="note-block real-world-block">
+            <div class="note-heading">REAL-WORLD CONNECTION</div>
+            <p class="note-text" id="unlock-realworld"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="unlock-records-strip" id="unlock-records-strip"></div>
+
+      <div class="modal-footer unlock-footer">
+        <button id="btn-unlock-dossier" class="btn btn-ghost" type="button">VIEW IN DOSSIER</button>
+        <button id="btn-unlock-next" class="btn btn-primary" type="button">NEXT DIMENSION ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Atlas Dossier Modal -->
+  <div id="dossier-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Atlas Dossier">
+    <div class="modal-panel modal-xl">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker">CURATOR ARCHIVE</div>
+          <h3 class="modal-title">Solar Extremes Atlas Dossier</h3>
+        </div>
+        <div class="dossier-tabs">
+          <button id="tab-records" class="tab-btn active" type="button">Mechanisms (<span id="dossier-tab-count">0</span>/10)</button>
+          <button id="tab-glossary" class="tab-btn" type="button">Physics Glossary</button>
+        </div>
+        <button class="btn-close" id="btn-close-dossier" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="dossier-body" id="dossier-body"></div>
+    </div>
+  </div>
+
+  <!-- Atlas Mastered / Victory Screen -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Atlas Mastered">
+    <div class="modal-panel modal-md victory-panel">
+      <div class="modal-kicker accent-amber">ALL 10 COSMIC DIMENSIONS MASTERED</div>
+      <h2 class="victory-title">CHIEF PLANETARY CURATOR</h2>
+      <p class="victory-desc">
+        You balanced every extreme record in the Solar System and unlocked all 10 causal physics mechanisms in your Atlas Dossier!
+      </p>
+      <div class="victory-stats">
+        <div class="v-stat">
+          <span class="v-stat-label">FINAL SCORE</span>
+          <span class="v-stat-val" id="victory-score">0</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-stat-label">MECHANISMS</span>
+          <span class="v-stat-val">10 / 10</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-stat-label">BEST STREAK</span>
+          <span class="v-stat-val" id="victory-streak">0</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-victory-dossier" class="btn btn-ghost" type="button">BROWSE DOSSIER</button>
+        <button id="btn-victory-replay" class="btn btn-primary" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Tooltip Popover -->
+  <div id="glossary-popover" class="glossary-popover hidden" role="tooltip">
+    <div class="glossary-pop-head">
+      <span class="glossary-pop-term" id="glossary-pop-term"></span>
+      <button class="glossary-pop-close" id="glossary-pop-close" type="button" aria-label="Close definition">✕</button>
+    </div>
+    <p class="glossary-pop-def" id="glossary-pop-def"></p>
+    <p class="glossary-pop-analogy" id="glossary-pop-analogy"></p>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

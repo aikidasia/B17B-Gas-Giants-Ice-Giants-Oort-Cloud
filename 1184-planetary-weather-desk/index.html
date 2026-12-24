@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Planetary Weather Desk</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #071124;
+      --panel-bg: rgba(9, 21, 44, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.38);
+      --panel-glow: rgba(14, 165, 233, 0.22);
+      --cyan: #38bdf8;
+      --teal: #2dd4bf;
+      --amber: #fbbf24;
+      --coral: #fb7185;
+      --red: #ef4444;
+      --green: #34d399;
+      --violet: #c084fc;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Broadcast HUD Overlay */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    body.screen-title #hud-root {
+      visibility: hidden;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Broadcast Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px 10px 64px; /* leave top-left safe zone clear for host menu */
+      background: linear-gradient(180deg, rgba(6, 15, 34, 0.94) 0%, rgba(9, 23, 48, 0.82) 100%);
+      border-bottom: 2px solid var(--panel-border);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+      min-height: 54px;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #dc2626;
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      padding: 4px 9px;
+      border-radius: 4px;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+      flex-shrink: 0;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      animation: pulseDot 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+
+    .station-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #fff;
+      white-space: nowrap;
+      text-shadow: 0 2px 6px rgba(56, 189, 248, 0.45);
+    }
+
+    .station-title span {
+      color: var(--amber);
+    }
+
+    .top-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 34, 68, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+
+    .stat-label {
+      color: var(--text-dim);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      color: #fff;
+    }
+
+    .stat-val.timer-warn {
+      color: var(--amber);
+    }
+
+    .stat-val.timer-crit {
+      color: var(--coral);
+      animation: pulseDot 0.55s infinite;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: rgba(15, 34, 68, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e2e8f0;
+      border-radius: 8px;
+      min-width: 40px;
+      min-height: 36px;
+      padding: 4px 10px;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(30, 64, 120, 0.95);
+      border-color: var(--cyan);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Main Workspace Grid: Left Radar Stage + Right Broadcast Desk Console */
+    #desk-main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(280px, 1.08fr) minmax(350px, 1fr);
+      gap: 12px;
+      padding: 12px 16px 8px 16px;
+      align-items: stretch;
+    }
+
+    /* Left Radar Overlay (transparent center so Phaser globe shines through!) */
+    #radar-column {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      pointer-events: none;
+    }
+
+    .world-header-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-left: 4px solid var(--cyan);
+      border-radius: 10px;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+    }
+
+    .world-name-block h2 {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .world-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .world-phenomenon {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .world-telemetry {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tele-box {
+      background: rgba(5, 13, 28, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 7px;
+      padding: 4px 9px;
+      text-align: right;
+    }
+
+    .tele-box .t-lbl {
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tele-box .t-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--teal);
+    }
+
+    /* Radar center spacer (measured by Phaser to place the planet globe!) */
+    #radar-viewport-slot {
+      flex: 1;
+      min-height: 140px;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    /* Sudden Pressure Spike Banner */
+    #spike-alert {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, rgba(185, 28, 28, 0.96), rgba(220, 38, 38, 0.96));
+      border: 2px solid #fde047;
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.75);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      z-index: 25;
+      animation: spikeShake 0.45s ease-in-out infinite alternate;
+    }
+
+    #spike-alert.active {
+      display: inline-flex;
+    }
+
+    @keyframes spikeShake {
+      from { transform: translateX(-50%) scale(1); }
+      to { transform: translateX(-50%) scale(1.035); }
+    }
+
+    /* Host Anchor Strip at bottom of radar column */
+    .host-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+    }
+
+    .host-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      border: 2px solid var(--teal);
+      background: radial-gradient(circle at 50% 40%, #173660, #09152c);
+      overflow: hidden;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .host-avatar-sprite {
+      width: 100%;
+      height: 100%;
+      background-image: url('assets/sprites/host_expressions_4x1.png');
+      background-size: 400% 100%;
+      background-repeat: no-repeat;
+      background-position: 0% 0;
+      transform: scale(1.75);
+      transform-origin: 50% 88%;
+      image-rendering: auto;
+    }
+
+    .host-dialogue {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .host-name {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--amber);
+    }
+
+    .host-text {
+      font-size: 13px;
+      line-height: 1.3;
+      color: #f1f5f9;
+      margin-top: 2px;
+    }
+
+    /* Right Broadcast Instrument Console */
+    #console-panel {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 24px var(--panel-glow);
+    }
+
+    .console-section {
+      background: rgba(6, 15, 33, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 10px;
+      padding: 8px 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .console-section.tutorial-focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45), 0 0 20px rgba(251, 191, 36, 0.25);
+    }
+
+    .sec-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+    }
+
+    .sec-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text-dim);
+    }
+
+    .sec-status.ok {
+      background: rgba(52, 211, 153, 0.22);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+    }
+
+    .sec-status.warn {
+      background: rgba(251, 191, 36, 0.2);
+      color: var(--amber);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+    }
+
+    .sec-status.bad {
+      background: rgba(251, 113, 133, 0.22);
+      color: var(--coral);
+      border: 1px solid rgba(251, 113, 133, 0.5);
+    }
+
+    /* Molecule Selector Grid */
+    .molecule-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .mol-btn {
+      background: rgba(15, 31, 61, 0.92);
+      border: 1.5px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      padding: 6px 6px;
+      min-height: 44px;
+      color: #e2e8f0;
+      font-family: var(--font-ui);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+
+    .mol-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(23, 49, 92, 0.95);
+    }
+
+    .mol-btn:active {
+      transform: scale(0.96);
+    }
+
+    .mol-btn.selected {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.18);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+    }
+
+    .mol-btn.matched {
+      border-color: var(--green);
+      background: rgba(52, 211, 153, 0.22);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
+    }
+
+    .mol-formula {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      line-height: 1.1;
+    }
+
+    .mol-btn.matched .mol-formula {
+      color: var(--green);
+    }
+
+    .mol-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.1;
+      text-align: center;
+    }
+
+    /* Phase Diagram Canvas Box */
+    .diagram-wrap {
+      position: relative;
+      width: 100%;
+      height: 178px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #061022;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #phase-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .diagram-hint {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 5px;
+      line-height: 1.3;
+    }
+
+    /* Digital Gauges & Sliders */
+    .gauges-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .gauge-card {
+      background: rgba(9, 22, 46, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .gauge-card.locked {
+      border-color: var(--green);
+      box-shadow: inset 0 0 12px rgba(52, 211, 153, 0.2);
+    }
+
+    .gauge-card.spike-active {
+      border-color: var(--coral);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
+    }
+
+    .gauge-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .gauge-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+    }
+
+    .gauge-readout {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .gauge-card.locked .gauge-readout {
+      color: var(--green);
+    }
+
+    .gauge-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #1e3a5f, #0ea5e9, #fbbf24);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .gauge-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      cursor: grab;
+    }
+
+    .gauge-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      cursor: grab;
+    }
+
+    .gauge-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--text-dim);
+    }
+
+    /* Broadcast Action Button */
+    #broadcast-btn {
+      width: 100%;
+      min-height: 48px;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #04101f;
+      background: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 100%);
+      box-shadow: 0 4px 16px rgba(45, 212, 191, 0.4);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s, filter 0.15s, box-shadow 0.15s;
+      margin-top: auto;
+    }
+
+    #broadcast-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    #broadcast-btn:active {
+      transform: scale(0.98);
+    }
+
+    #broadcast-btn.ready-glow {
+      background: linear-gradient(135deg, #34d399 0%, #fbbf24 100%);
+      box-shadow: 0 0 22px rgba(52, 211, 153, 0.7);
+      animation: readyPulse 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes readyPulse {
+      from { box-shadow: 0 0 14px rgba(52, 211, 153, 0.55); }
+      to { box-shadow: 0 0 26px rgba(251, 191, 36, 0.85); }
+    }
+
+    /* Bottom Live Broadcast Ticker */
+    #ticker-bar {
+      display: flex;
+      align-items: center;
+      height: 32px;
+      background: rgba(5, 13, 30, 0.95);
+      border-top: 2px solid var(--amber);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .ticker-tag {
+      background: var(--amber);
+      color: #071124;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      padding: 0 12px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .ticker-track {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .ticker-text {
+      display: inline-block;
+      padding-left: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      letter-spacing: 0.03em;
+    }
+
+    /* Fullscreen Overlays: Title, Explanation Modal, World Clear Toast, Shift Summary */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 11, 24, 0.68);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: auto;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay-backdrop.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-card {
+      width: min(680px, 95vw);
+      background: linear-gradient(160deg, rgba(10, 25, 54, 0.94) 0%, rgba(7, 17, 36, 0.96) 100%);
+      border: 2px solid var(--cyan);
+      border-radius: 18px;
+      padding: 24px 28px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(56, 189, 248, 0.25);
+      text-align: center;
+      position: relative;
+    }
+
+    .title-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      font-size: clamp(28px, 4.8vw, 46px);
+      font-weight: 700;
+      line-height: 1.05;
+      color: #fff;
+      text-shadow: 0 4px 16px rgba(56, 189, 248, 0.55);
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 span {
+      color: var(--amber);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      max-width: 540px;
+      margin: 0 auto 18px auto;
+    }
+
+    .title-host-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(15, 34, 68, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      min-height: 50px;
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #071124;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(251, 191, 36, 0.45);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      min-height: 50px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      border: 1.5px solid var(--cyan);
+      background: rgba(15, 34, 68, 0.9);
+      color: #f8fafc;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(30, 64, 120, 0.95);
+    }
+
+    /* Concept Explanation Pop-up Dialog */
+    .concept-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(165deg, rgba(12, 29, 61, 0.97) 0%, rgba(7, 17, 36, 0.98) 100%);
+      border: 2px solid var(--teal);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75);
+    }
+
+    .concept-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .concept-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--teal);
+      margin-bottom: 2px;
+    }
+
+    .concept-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .concept-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+    }
+
+    .concept-vocab {
+      background: rgba(6, 15, 33, 0.85);
+      border-left: 3px solid var(--amber);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #fde68a;
+      margin-bottom: 16px;
+    }
+
+    .concept-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Interactive Tutorial Banner (in-flow strip below top bar so it never overlaps panels) */
+    #tutorial-banner {
+      z-index: 30;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(14, 38, 78, 0.96), rgba(18, 48, 92, 0.96));
+      border-bottom: 2px solid var(--amber);
+      padding: 7px 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+      pointer-events: auto;
+    }
+
+    #tutorial-banner.active {
+      display: flex;
+    }
+
+    .tut-step-pill {
+      background: var(--amber);
+      color: #071124;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tut-copy {
+      flex: 1;
+      font-size: 13.5px;
+      line-height: 1.35;
+      color: #f8fafc;
+    }
+
+    .tut-skip-btn {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #cbd5e1;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* World Broadcast Result Feedback Banner */
+    #result-toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.95);
+      z-index: 38;
+      width: min(480px, 92vw);
+      background: linear-gradient(160deg, rgba(11, 29, 60, 0.97), rgba(6, 16, 36, 0.98));
+      border: 2px solid var(--green);
+      border-radius: 16px;
+      padding: 20px 22px;
+      text-align: center;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75);
+      display: none;
+      pointer-events: auto;
+    }
+
+    #result-toast.active {
+      display: block;
+    }
+
+    #result-toast.miss {
+      border-color: var(--coral);
+    }
+
+    .result-headline {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--green);
+      margin-bottom: 6px;
+    }
+
+    #result-toast.miss .result-headline {
+      color: var(--coral);
+    }
+
+    .result-fact {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+    }
+
+    .result-score-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 16px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--amber);
+    }
+
+    /* Shift Summary Modal */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .summary-box {
+      background: rgba(15, 34, 68, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .summary-box .s-lbl {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .summary-box .s-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-top: 2px;
+    }
+
+    /* Glossary Modal */
+    .glossary-list {
+      max-height: 52dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 16px 0;
+      text-align: left;
+    }
+
+    .glossary-item {
+      background: rgba(6, 15, 33, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .glossary-item strong {
+      color: var(--teal);
+      font-size: 14px;
+    }
+
+    .glossary-item p {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.4;
+      margin-top: 2px;
+    }
+
+    /* Responsive: Narrow Editor Pane (~820px) */
+    @media (max-width: 900px) {
+      #top-bar {
+        padding: 8px 12px 8px 58px;
+      }
+      .station-title {
+        font-size: 15px;
+      }
+      #desk-main {
+        grid-template-columns: minmax(220px, 0.92fr) minmax(300px, 1.08fr);
+        gap: 8px;
+        padding: 8px 10px 6px 10px;
+      }
+      .diagram-wrap {
+        height: 152px;
+      }
+      .world-name-block h2 {
+        font-size: 17px;
+      }
+      .host-avatar {
+        width: 44px;
+        height: 44px;
+      }
+    }
+
+    /* Responsive: Portrait Phone (390x844) */
+    @media (max-width: 680px) and (orientation: portrait) {
+      #top-bar {
+        padding: 6px 8px 6px 50px;
+        gap: 4px;
+        min-height: 44px;
+      }
+      .station-title, .live-badge {
+        display: none;
+      }
+      .top-stats {
+        gap: 4px;
+        flex-wrap: nowrap;
+        width: 100%;
+        justify-content: space-between;
+      }
+      .stat-pill {
+        padding: 3px 6px;
+        gap: 4px;
+      }
+      .stat-label {
+        font-size: 9px;
+      }
+      .stat-val {
+        font-size: 12px;
+      }
+      .icon-btn {
+        min-width: 34px;
+        min-height: 32px;
+        padding: 3px 6px;
+        font-size: 11px;
+      }
+      #desk-main {
+        grid-template-columns: 1fr;
+        grid-template-rows: 28% 72%;
+        gap: 6px;
+        padding: 6px 8px;
+      }
+      .world-header-card {
+        padding: 6px 10px;
+      }
+      .world-name-block h2 {
+        font-size: 15px;
+      }
+      .world-phenomenon {
+        font-size: 11px;
+      }
+      .host-strip {
+        display: none;
+      }
+      #radar-viewport-slot {
+        min-height: 70px;
+      }
+      #console-panel {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .diagram-wrap {
+        height: 126px;
+      }
+      .mol-btn {
+        min-height: 40px;
+        padding: 4px;
+      }
+      #broadcast-btn {
+        min-height: 44px;
+        font-size: 14px;
+      }
+    }
+
+    /* Responsive: Short Landscape Phone (844x390) */
+    @media (max-height: 460px) and (orientation: landscape) {
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-card h1 {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .title-sub {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .title-host-row {
+        padding: 7px 10px;
+        margin-bottom: 10px;
+      }
+      .btn-primary, .btn-secondary {
+        min-height: 40px;
+        padding: 8px 18px;
+        font-size: 14px;
+      }
+      #top-bar {
+        min-height: 36px;
+        padding: 3px 10px 3px 54px;
+      }
+      .station-title {
+        font-size: 13px;
+      }
+      .stat-pill {
+        padding: 2px 6px;
+      }
+      .stat-val {
+        font-size: 12px;
+      }
+      .icon-btn {
+        min-height: 28px;
+        padding: 2px 8px;
+        font-size: 11px;
+      }
+      #tutorial-banner {
+        padding: 4px 12px;
+      }
+      .tut-copy {
+        font-size: 12px;
+      }
+      #desk-main {
+        grid-template-columns: 0.84fr 1.16fr;
+        gap: 8px;
+        padding: 4px 10px;
+      }
+      .world-header-card {
+        padding: 4px 8px;
+      }
+      .world-name-block h2 {
+        font-size: 14px;
+      }
+      .world-tag, .world-phenomenon {
+        display: none;
+      }
+      .host-strip {
+        padding: 4px 8px;
+      }
+      .host-avatar {
+        width: 34px;
+        height: 34px;
+      }
+      .host-text {
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      #console-panel {
+        padding: 5px 8px;
+        gap: 4px;
+        overflow-y: hidden;
+      }
+      .console-section {
+        padding: 4px 7px;
+      }
+      .sec-header {
+        margin-bottom: 3px;
+      }
+      .sec-title {
+        font-size: 10.5px;
+      }
+      .diagram-wrap {
+        height: 76px;
+      }
+      .diagram-hint {
+        display: none;
+      }
+      .molecule-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .mol-btn {
+        min-height: 28px;
+        padding: 2px 3px;
+        flex-direction: column;
+        gap: 0;
+      }
+      .mol-formula {
+        font-size: 10.5px;
+      }
+      .mol-name {
+        font-size: 9px;
+      }
+      .gauge-card {
+        padding: 4px 7px;
+        gap: 2px;
+      }
+      .gauge-sub {
+        display: none;
+      }
+      .gauge-slider::-webkit-slider-thumb {
+        width: 18px;
+        height: 18px;
+      }
+      #broadcast-btn {
+        min-height: 34px;
+        font-size: 13px;
+      }
+      #ticker-bar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="hud-root">
+    <!-- Top TV Broadcast Bar -->
+    <header id="top-bar" class="interactive">
+      <div class="brand-cluster">
+        <div class="live-badge"><span class="live-dot"></span>ON AIR</div>
+        <div class="station-title">PLANETARY <span>WEATHER DESK</span></div>
+      </div>
+      <div class="top-stats">
+        <div class="stat-pill">
+          <span class="stat-label">World</span>
+          <span class="stat-val" id="hud-world">1/8</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Deadline</span>
+          <span class="stat-val" id="hud-timer">45s</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <span class="stat-val" id="hud-score">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Streak</span>
+          <span class="stat-val" id="hud-streak">0</span>
+        </div>
+        <button id="btn-glossary" class="icon-btn" type="button" title="Science Glossary">GUIDE</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound">SFX</button>
+      </div>
+    </header>
+
+    <!-- Interactive Tutorial Floating Banner -->
+    <div id="tutorial-banner" role="status" aria-live="polite">
+      <span class="tut-step-pill" id="tut-step-badge">STEP 1/4</span>
+      <div class="tut-copy" id="tut-copy">Welcome to the Weather Desk! Select <strong>Water (H2O)</strong> to load Earth's phase diagram.</div>
+      <button id="tut-skip-btn" class="tut-skip-btn" type="button">Skip Tutorial</button>
+    </div>
+
+    <!-- Main Desk Split: Left Planetary Radar + Right Instruments -->
+    <main id="desk-main">
+      <!-- Left Column: Radar Stage Overlay -->
+      <section id="radar-column">
+        <div class="world-header-card">
+          <div class="world-name-block">
+            <h2><span id="world-name">EARTH</span> <span class="world-tag" id="world-tag">WORLD 1</span></h2>
+            <div class="world-phenomenon" id="world-phenomenon">Liquid water rainstorms &amp; cumulus fronts</div>
+          </div>
+          <div class="world-telemetry">
+            <div class="tele-box">
+              <div class="t-lbl">Cloud Press</div>
+              <div class="t-val" id="tele-pressure">1.0 bar</div>
+            </div>
+            <div class="tele-box">
+              <div class="t-lbl">Cloud Temp</div>
+              <div class="t-val" id="tele-temp">288 K</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="radar-viewport-slot">
+          <div id="spike-alert">⚠ SUDDEN PRESSURE SPIKE! RECALIBRATE PRESSURE!</div>
+        </div>
+
+        <div class="host-strip">
+          <div class="host-avatar" aria-hidden="true">
+            <div class="host-avatar-sprite" id="host-sprite"></div>
+          </div>
+          <div class="host-dialogue">
+            <div class="host-name">Dr. Nova • Chief Meteorologist</div>
+            <div class="host-text" id="host-text">Welcome to the Solar Weather Desk! Match each world's rain molecule and tune the gauges before deadline.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Phase Diagram & Digital Gauges -->
+      <aside id="console-panel" class="interactive">
+        <!-- 1. Condensable Molecule Selector -->
+        <div class="console-section" id="sec-molecules">
+          <div class="sec-header">
+            <span class="sec-title">1. Rain Molecule</span>
+            <span class="sec-status" id="status-molecule">Select Molecule</span>
+          </div>
+          <div class="molecule-grid" id="molecule-grid"></div>
+        </div>
+
+        <!-- 2. Pressure-Temperature Phase Diagram -->
+        <div class="console-section" id="sec-diagram">
+          <div class="sec-header">
+            <span class="sec-title">2. Phase Diagram (P-T Chart)</span>
+            <span class="sec-status" id="status-phase">Zone: --</span>
+          </div>
+          <div class="diagram-wrap" id="diagram-wrap">
+            <canvas id="phase-canvas"></canvas>
+          </div>
+          <div class="diagram-hint" id="diagram-hint">Drag sliders below or tap directly on the chart to move the weather probe into the target condensation zone.</div>
+        </div>
+
+        <!-- 3. Digital Pressure & Temperature Sliders -->
+        <div class="console-section" id="sec-gauges">
+          <div class="sec-header">
+            <span class="sec-title">3. Digital Atmospheric Gauges</span>
+            <span class="sec-status" id="status-lock">Tuning...</span>
+          </div>
+          <div class="gauges-grid">
+            <div class="gauge-card" id="card-pressure">
+              <div class="gauge-top">
+                <span class="gauge-lbl">Pressure</span>
+                <span class="gauge-readout" id="val-pressure">1.0 bar</span>
+              </div>
+              <input id="slider-pressure" class="gauge-slider" type="range" min="0" max="100" step="0.5" value="50" aria-label="Pressure Gauge">
+              <div class="gauge-sub">
+                <span id="min-pressure">Low</span>
+                <span id="max-pressure">High</span>
+              </div>
+            </div>
+            <div class="gauge-card" id="card-temp">
+              <div class="gauge-top">
+                <span class="gauge-lbl">Temperature</span>
+                <span class="gauge-readout" id="val-temp">288 K</span>
+              </div>
+              <input id="slider-temp" class="gauge-slider" type="range" min="0" max="100" step="0.5" value="50" aria-label="Temperature Gauge">
+              <div class="gauge-sub">
+                <span id="min-temp">Cold</span>
+                <span id="max-temp">Hot</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="broadcast-btn" type="button">ON AIR: ISSUE FORECAST</button>
+      </aside>
+    </main>
+
+    <!-- Bottom Live Broadcast Ticker -->
+    <footer id="ticker-bar">
+      <div class="ticker-tag">SOLAR BULLETIN</div>
+      <div class="ticker-track">
+        <div class="ticker-text" id="ticker-text">LIVE FROM ORBITAL STUDIO 1 • TRACKING EXOTIC PRECIPITATION ACROSS 8 SOLAR SYSTEM WORLDS • STAY TUNED FOR PHASE-DIAGRAM FORECASTS!</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="title-kicker">☀ Interplanetary Broadcast Studio • K-12 Science Sim</div>
+      <h1>PLANETARY <span>WEATHER DESK</span></h1>
+      <p class="title-sub">
+        Forecast the wildest climates in our Solar System! Match pressure-temperature phase diagrams to exotic rain molecules—from sulfuric-acid virga on Venus to diamond hail inside Neptune.
+      </p>
+      <div class="title-host-row">
+        <div class="host-avatar" aria-hidden="true">
+          <div class="host-avatar-sprite" style="background-position: 33.333% 0;"></div>
+        </div>
+        <div class="host-dialogue">
+          <div class="host-name">Dr. Nova • Live Studio Briefing</div>
+          <div class="host-text">Ready for your 8-world forecast shift? I'll guide you through Earth's phase diagram first, then we go live across the Solar System!</div>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-shift" class="btn-primary" type="button">START BROADCAST</button>
+        <button id="btn-start-skip-tut" class="btn-secondary" type="button">QUICK SHIFT (SKIP TUTORIAL)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Pop-up Modal -->
+  <div id="concept-overlay" class="overlay-backdrop hidden">
+    <div class="concept-card">
+      <div class="concept-top">
+        <div class="host-avatar" aria-hidden="true">
+          <div class="host-avatar-sprite" id="concept-host-sprite" style="background-position: 33.333% 0;"></div>
+        </div>
+        <div>
+          <div class="concept-badge" id="concept-badge">WEATHER SCIENCE BRIEFING</div>
+          <h3 class="concept-title" id="concept-title">What Is a Phase Diagram?</h3>
+        </div>
+      </div>
+      <p class="concept-body" id="concept-body"></p>
+      <div class="concept-vocab" id="concept-vocab"></div>
+      <div class="concept-footer">
+        <button id="btn-concept-ok" class="btn-primary" type="button">GOT IT!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forecast Result Feedback Toast -->
+  <div id="result-toast">
+    <div class="result-headline" id="result-headline">FORECAST ACCURATE!</div>
+    <p class="result-fact" id="result-fact"></p>
+    <div class="result-score-row" id="result-score-row"></div>
+    <button id="btn-next-world" class="btn-primary" type="button">NEXT WORLD →</button>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-overlay" class="overlay-backdrop hidden">
+    <div class="concept-card">
+      <div class="concept-badge">K-12 FIELD GUIDE</div>
+      <h3 class="concept-title">Planetary Weather Glossary</h3>
+      <div class="glossary-list" id="glossary-list"></div>
+      <div class="concept-footer">
+        <button id="btn-glossary-close" class="btn-primary" type="button">BACK TO DESK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Shift Summary Overlay -->
+  <div id="summary-overlay" class="overlay-backdrop hidden">
+    <div class="title-card">
+      <div class="title-kicker" id="summary-rank-badge">CHIEF SOLAR METEOROLOGIST</div>
+      <h1>SHIFT <span>COMPLETE!</span></h1>
+      <p class="title-sub" id="summary-sub">Outstanding interplanetary broadcast across all 8 Solar System worlds!</p>
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div class="s-lbl">Final Score</div>
+          <div class="s-val" id="sum-score">0</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-lbl">Accuracy</div>
+          <div class="s-val" id="sum-acc">100%</div>
+        </div>
+        <div class="summary-box">
+          <div class="s-lbl">Best Streak</div>
+          <div class="s-val" id="sum-streak">0</div>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-play-again" class="btn-primary" type="button">NEW SHIFT</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
