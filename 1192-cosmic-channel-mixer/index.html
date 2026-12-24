@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Channel Mixer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Studio Telemetry Bar -->
+    <header id="top-bar" class="hidden" aria-label="Studio Telemetry">
+      <div class="top-left">
+        <div class="mission-tabs" id="mission-tabs" role="tablist" aria-label="Planetary Missions"></div>
+      </div>
+
+      <div class="top-center">
+        <div class="mode-switcher" id="mode-switcher" role="group" aria-label="Color View Mode">
+          <button type="button" id="mode-true-btn" class="mode-btn active" data-mode="true">True Color</button>
+          <button type="button" id="mode-false-btn" class="mode-btn" data-mode="false">False-Color Science</button>
+          <button type="button" id="mode-help-btn" class="icon-help-btn" aria-label="Explain True vs False Color" title="What is False Color?">?</button>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div class="stat-pill" id="accuracy-pill">
+          <span class="stat-label">ACCURACY</span>
+          <span class="stat-value" id="accuracy-value">0%</span>
+        </div>
+        <div class="stat-pill" id="score-pill">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-value" id="score-value">0</span>
+        </div>
+        <button type="button" id="trivia-gallery-btn" class="util-btn" title="Unlocked Science Trivia">Trivia <span id="trivia-count">0/3</span></button>
+        <button type="button" id="mute-btn" class="util-btn" aria-label="Toggle Audio" title="Mute / Unmute">SFX On</button>
+      </div>
+    </header>
+
+    <!-- Main 2D Compositor Workspace -->
+    <main id="workspace">
+      <!-- Central Planetary Viewport -->
+      <section id="viewport-panel" aria-label="Planetary Compositor Viewport">
+        <canvas id="planet-canvas"></canvas>
+
+        <!-- Viewport Overlay HUD -->
+        <div class="vp-top-hud" id="vp-top-hud">
+          <div class="planet-badge">
+            <span class="planet-name" id="vp-planet-name">Jupiter</span>
+            <span class="planet-sub" id="vp-planet-sub">Great Red Spot &amp; Ammonia Clouds</span>
+          </div>
+          <div class="vp-mode-tag" id="vp-mode-tag">TRUE COLOR</div>
+        </div>
+
+        <div class="vp-bottom-hud" id="vp-bottom-hud">
+          <div class="vp-hint" id="vp-drag-hint">Drag planet to align active channel</div>
+          <div class="vp-tools">
+            <button type="button" id="blink-btn" class="tool-btn" title="Compare Raw Probe Frames vs. Calibrated (Key: B)">Compare / Blink</button>
+            <button type="button" id="reticle-btn" class="tool-btn active" title="Toggle Alignment Reticle">Guides</button>
+            <button type="button" id="reset-mission-btn" class="tool-btn" title="Reset Channel Drift">Reset</button>
+          </div>
+        </div>
+
+        <!-- Guided Tutorial Coach Bar (Mission 1) -->
+        <div id="tutorial-banner" class="tutorial-banner hidden" role="region" aria-label="Guided Tutorial">
+          <div class="tut-header">
+            <span class="tut-title" id="tut-title">Step 1/4</span>
+            <button type="button" id="tut-skip-btn" class="tut-skip">Skip Guide</button>
+          </div>
+          <p class="tut-body" id="tut-body"></p>
+          <div class="tut-footer">
+            <span class="tut-hint" id="tut-hint"></span>
+            <button type="button" id="tut-next-btn" class="primary-btn small">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Filter Channel Rack -->
+      <aside id="channel-rack" class="hidden" aria-label="Raw Filter Channel Rack">
+        <div class="rack-header">
+          <div>
+            <h2 class="rack-title">Raw Filter Channels</h2>
+            <p class="rack-objective" id="rack-objective"></p>
+          </div>
+          <button type="button" id="rack-help-btn" class="icon-help-btn" aria-label="Explain Drift and Exposure" title="How calibration works">?</button>
+        </div>
+
+        <div id="channel-list" class="channel-list"></div>
+
+        <div class="rack-footer">
+          <div class="accuracy-bar-wrap">
+            <div class="accuracy-bar-header">
+              <span>Calibration Accuracy</span>
+              <span id="accuracy-bar-label">0% (Need 75% · Gold 90%+)</span>
+            </div>
+            <div class="accuracy-track">
+              <div class="accuracy-fill" id="accuracy-fill"></div>
+              <div class="accuracy-marker m75" title="75% Pass"></div>
+              <div class="accuracy-marker m90" title="90% Gold Trivia"></div>
+            </div>
+          </div>
+          <button type="button" id="calibrate-btn" class="primary-btn calibrate-btn" disabled>
+            Calibrate &amp; Analyze
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Title Overlay over Live Animated Jupiter Compositor -->
+    <div id="title-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="game-title">
+      <div class="title-card">
+        <div class="title-kicker">PLANETARY IMAGE-PROCESSING LAB</div>
+        <h1 id="game-title" class="game-title">COSMIC CHANNEL MIXER</h1>
+        <p class="title-desc">
+          Spacecraft cameras shoot sharp grayscale frames through specialized color, methane, and infrared filters.
+          Align drifted channels and balance exposure to reveal <strong>True Human-Eye Color</strong> and <strong>False-Color Chemistry Maps</strong> on Jupiter, Uranus, and Neptune!
+        </p>
+        <div class="title-badges">
+          <span class="t-badge">3 Gas Giant Missions</span>
+          <span class="t-badge">True &amp; False Color</span>
+          <span class="t-badge">Guided K-12 Science</span>
+        </div>
+        <button type="button" id="start-btn" class="primary-btn start-btn">START LAB</button>
+      </div>
+    </div>
+
+    <!-- Educational Concept / Glossary Modal -->
+    <div id="concept-modal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+      <div class="modal-card concept-card">
+        <div class="modal-badge" id="concept-badge">LAB CONCEPT</div>
+        <h2 id="concept-title" class="modal-title"></h2>
+        <p id="concept-body" class="modal-body"></p>
+        <div class="modal-tip" id="concept-tip"></div>
+        <div class="modal-actions">
+          <button type="button" id="concept-close-btn" class="primary-btn">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mission Calibration Result & Trivia Unlock Modal -->
+    <div id="result-modal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="modal-card result-card">
+        <div class="modal-badge" id="result-badge">CALIBRATION COMPLETE</div>
+        <h2 id="result-title" class="modal-title">Jupiter Calibrated!</h2>
+        <div class="result-stats">
+          <div class="r-stat">
+            <span class="r-stat-label">ACCURACY</span>
+            <span class="r-stat-value" id="result-accuracy">98%</span>
+          </div>
+          <div class="r-stat">
+            <span class="r-stat-label">POINTS EARNED</span>
+            <span class="r-stat-value" id="result-points">+1,200</span>
+          </div>
+          <div class="r-stat">
+            <span class="r-stat-label">RATING</span>
+            <span class="r-stat-value" id="result-rating">GOLD</span>
+          </div>
+        </div>
+
+        <div id="result-trivia-box" class="trivia-box hidden">
+          <div class="trivia-art-wrap">
+            <img id="result-trivia-img" src="" alt="Planetary science illustration">
+            <span class="trivia-pill">SCIENCE TRIVIA UNLOCKED</span>
+          </div>
+          <div class="trivia-copy">
+            <h3 id="result-trivia-title"></h3>
+            <ul id="result-trivia-facts"></ul>
+            <p class="trivia-note" id="result-trivia-note"></p>
+          </div>
+        </div>
+
+        <p id="result-nudge" class="result-nudge hidden">
+          Reach <strong>90%+ accuracy</strong> to earn Gold Bonus points and unlock this planet’s illustrated Science Trivia Card!
+        </p>
+
+        <div class="modal-actions">
+          <button type="button" id="result-retry-btn" class="util-btn">Fine-Tune Again</button>
+          <button type="button" id="result-next-btn" class="primary-btn">Next Planet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trivia Gallery / Final Observatory Report Modal -->
+    <div id="gallery-modal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+      <div class="modal-card gallery-card">
+        <div class="modal-badge" id="gallery-badge">OBSERVATORY ARCHIVE</div>
+        <h2 id="gallery-title" class="modal-title">Planetary Science Trivia</h2>
+        <p id="gallery-summary" class="modal-body"></p>
+        <div id="gallery-grid" class="gallery-grid"></div>
+        <div class="modal-actions">
+          <button type="button" id="gallery-close-btn" class="primary-btn">Back to Lab</button>
+          <button type="button" id="gallery-restart-btn" class="util-btn hidden">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

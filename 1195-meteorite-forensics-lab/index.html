@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Meteorite Forensics Lab</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #14191f;
+      --bg-slate: #1d242c;
+      --bg-panel: #252e38;
+      --brass: #c89b54;
+      --brass-light: #e5c382;
+      --brass-dark: #87632b;
+      --paper: #f4ebd8;
+      --paper-dark: #e6d8bd;
+      --ink: #231e18;
+      --ink-muted: #5a4f42;
+      --teal: #3ec4b8;
+      --amber: #f0b34b;
+      --green: #4ec47d;
+      --crimson: #d95d54;
+      --text-light: #f2ede3;
+      --text-muted: #aab6c2;
+      --font-serif: 'Spectral', Georgia, serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-light);
+      font-family: var(--font-serif);
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Full-bleed background canvas behind title & workstation */
+    #bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 0;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: radial-gradient(circle at center, rgba(20, 25, 31, 0.35) 0%, rgba(12, 16, 21, 0.78) 100%);
+      transition: opacity 0.35s ease;
+    }
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-plaque {
+      max-width: 600px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(29, 36, 44, 0.94) 0%, rgba(20, 25, 31, 0.97) 100%);
+      border: 2px solid var(--brass);
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(229, 195, 130, 0.25);
+      padding: 28px 32px;
+      text-align: center;
+    }
+
+    .station-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 8px;
+    }
+
+    .title-plaque h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4.6vw, 44px);
+      line-height: 1.1;
+      color: var(--brass-light);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 18px;
+      max-width: 480px;
+      font-size: clamp(15px, 2vw, 17px);
+      line-height: 1.45;
+      color: var(--text-light);
+    }
+
+    .title-specimens-strip {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 16px 0 22px;
+      flex-wrap: wrap;
+    }
+    .title-spec-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(200, 155, 84, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      width: 96px;
+    }
+    .title-spec-chip img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6));
+    }
+    .title-spec-chip span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--brass-light);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 26px;
+      border-radius: 8px;
+      border: 1.5px solid var(--brass-light);
+      background: linear-gradient(180deg, #d7ab61 0%, #9c7231 100%);
+      color: #19130b;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: translateY(1px) scale(0.98); }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: 1px solid rgba(200, 155, 84, 0.55);
+      background: rgba(37, 46, 56, 0.92);
+      color: var(--text-light);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .btn-secondary:hover { background: rgba(54, 67, 81, 0.96); border-color: var(--brass-light); }
+    .btn-secondary.active {
+      background: rgba(62, 196, 184, 0.2);
+      border-color: var(--teal);
+      color: #dffaf7;
+    }
+
+    /* Main Lab UI Shell */
+    #lab-shell {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #lab-shell.hidden { display: none; }
+
+    /* Top Header */
+    .lab-header {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+      background: linear-gradient(180deg, rgba(20, 25, 31, 0.96) 0%, rgba(25, 32, 40, 0.92) 100%);
+      border-bottom: 1.5px solid rgba(200, 155, 84, 0.5);
+      flex-shrink: 0;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-badge {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--brass-light);
+      white-space: nowrap;
+    }
+
+    .specimen-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .specimen-pills::-webkit-scrollbar { display: none; }
+
+    .spec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(200, 155, 84, 0.4);
+      background: rgba(37, 46, 56, 0.85);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .spec-pill.active {
+      background: rgba(200, 155, 84, 0.22);
+      border-color: var(--brass-light);
+      color: var(--brass-light);
+      font-weight: 700;
+    }
+    .spec-pill.done {
+      border-color: var(--green);
+      color: #a9f0c4;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .score-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--teal);
+      background: rgba(62, 196, 184, 0.12);
+      border: 1px solid rgba(62, 196, 184, 0.4);
+      border-radius: 6px;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      min-width: 38px;
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(200, 155, 84, 0.45);
+      background: rgba(37, 46, 56, 0.9);
+      color: var(--text-light);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--brass-light); }
+
+    /* Main Workspace Split */
+    .lab-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      gap: 10px;
+      padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    /* Left Workstation Column */
+    .workstation-col {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    /* Instrument Tabs */
+    .instrument-dock {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tool-tab {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(200, 155, 84, 0.35);
+      background: linear-gradient(180deg, rgba(35, 44, 54, 0.94) 0%, rgba(24, 30, 38, 0.96) 100%);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tool-tab:hover { border-color: var(--brass); color: var(--text-light); }
+    .tool-tab.active {
+      background: linear-gradient(180deg, rgba(200, 155, 84, 0.28) 0%, rgba(135, 99, 43, 0.32) 100%);
+      border-color: var(--brass-light);
+      color: var(--brass-light);
+      box-shadow: 0 0 12px rgba(200, 155, 84, 0.22);
+    }
+    .tool-tab .tab-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      flex-shrink: 0;
+    }
+    .tool-tab.logged .tab-dot {
+      background: var(--green);
+      border-color: #b7ffd2;
+      box-shadow: 0 0 6px var(--green);
+    }
+    .tool-tab.pulse-guide {
+      animation: pulseGuide 1.4s infinite ease-in-out;
+    }
+    @keyframes pulseGuide {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(62, 196, 184, 0.65); border-color: var(--teal); }
+      50% { box-shadow: 0 0 0 6px rgba(62, 196, 184, 0); border-color: var(--brass-light); }
+    }
+
+    /* Guided Tutorial Strip */
+    .tutorial-banner {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgba(21, 56, 60, 0.95) 0%, rgba(26, 41, 52, 0.94) 100%);
+      border: 1.5px solid var(--teal);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+    .tutorial-banner.hidden { display: none; }
+    .tut-text {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13.5px;
+      line-height: 1.3;
+      color: #e8faf8;
+      min-width: 0;
+    }
+    .tut-step-tag {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+    .tut-skip {
+      flex-shrink: 0;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: var(--text-muted);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Interactive Instrument Stage */
+    .stage-frame {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 10px;
+      border: 2px solid rgba(200, 155, 84, 0.55);
+      background: rgba(15, 20, 26, 0.55);
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      pointer-events: auto;
+    }
+    #stage-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Instrument Control Strip (below stage) */
+    .control-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(24, 30, 38, 0.94);
+      border: 1px solid rgba(200, 155, 84, 0.4);
+      flex-shrink: 0;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .readout-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--amber);
+      background: rgba(240, 179, 75, 0.12);
+      border: 1px solid rgba(240, 179, 75, 0.35);
+      border-radius: 6px;
+      padding: 5px 10px;
+    }
+
+    /* Right Journal Dossier (Archival Paper) */
+    .journal-col {
+      pointer-events: auto;
+      width: 315px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--paper) 0%, var(--paper-dark) 100%);
+      color: var(--ink);
+      border: 2px solid var(--brass-dark);
+      border-radius: 10px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .journal-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(135, 99, 43, 0.14);
+      border-bottom: 1.5px solid rgba(135, 99, 43, 0.35);
+      flex-shrink: 0;
+    }
+    .journal-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      background: #1f262e;
+      border: 1.5px solid var(--brass-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .journal-thumb img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+    }
+    .journal-meta h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+    .journal-meta p {
+      margin: 2px 0 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .journal-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .clue-card {
+      background: rgba(255, 253, 247, 0.78);
+      border: 1px solid rgba(135, 99, 43, 0.3);
+      border-left: 4px solid #b5a387;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .clue-card.found {
+      border-left-color: #2f8f5b;
+      background: rgba(246, 255, 249, 0.92);
+    }
+    .clue-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .clue-card.found .clue-title { color: #206b42; }
+    .clue-val {
+      color: var(--ink);
+      font-size: 13.5px;
+    }
+    .term-link {
+      color: #165e63;
+      font-weight: 700;
+      text-decoration: underline dotted;
+      cursor: pointer;
+    }
+
+    .journal-footer {
+      padding: 10px 12px;
+      border-top: 1.5px solid rgba(135, 99, 43, 0.35);
+      background: rgba(135, 99, 43, 0.1);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Mobile bottom tab bar (hidden on desktop) */
+    .mobile-tabs {
+      display: none;
+      pointer-events: auto;
+      flex-shrink: 0;
+      background: rgba(20, 25, 31, 0.96);
+      border-top: 1.5px solid rgba(200, 155, 84, 0.5);
+      padding: 6px 10px max(6px, env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .mobile-tab-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid rgba(200, 155, 84, 0.4);
+      background: rgba(37, 46, 56, 0.9);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mobile-tab-btn.active {
+      background: rgba(200, 155, 84, 0.25);
+      border-color: var(--brass-light);
+      color: var(--brass-light);
+    }
+
+    /* Modals (Concept Pop-Up, Classification, Research Report, Glossary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(10, 14, 19, 0.78);
+      backdrop-filter: blur(2px);
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, var(--paper) 0%, var(--paper-dark) 100%);
+      color: var(--ink);
+      border: 2.5px solid var(--brass-dark);
+      border-radius: 12px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.7);
+      padding: 20px 22px;
+    }
+    .modal-card.dark-modal {
+      background: linear-gradient(180deg, #212a34 0%, #171d24 100%);
+      color: var(--text-light);
+      border-color: var(--brass);
+    }
+    .modal-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #165e63;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .dark-modal .modal-eyebrow { color: var(--teal); }
+    .modal-card h3 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.15;
+    }
+    .modal-card p {
+      margin: 0 0 12px;
+      font-size: 15.5px;
+      line-height: 1.5;
+    }
+    .realworld-box {
+      background: rgba(22, 94, 99, 0.1);
+      border-left: 3.5px solid #165e63;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* Classification Form */
+    .classify-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+    .choice-btn {
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(135, 99, 43, 0.45);
+      background: rgba(255, 253, 247, 0.85);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 14.5px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .choice-btn:hover { border-color: #165e63; background: #fff; }
+    .choice-btn.selected {
+      background: #165e63;
+      border-color: #0e3d40;
+      color: #fff;
+    }
+    .feedback-box {
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-top: 8px;
+      background: rgba(217, 93, 84, 0.14);
+      border: 1px solid var(--crimson);
+      color: #7c1f19;
+    }
+    .feedback-box.hidden { display: none; }
+
+    /* Museum Display Plaque */
+    .museum-plaque {
+      background: #1a2129;
+      color: var(--text-light);
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 12px 0;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .museum-plaque img {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.65));
+    }
+    .plaque-stamp {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #143622;
+      background: var(--green);
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    /* Glossary List */
+    .glossary-item {
+      border-bottom: 1px solid rgba(135, 99, 43, 0.25);
+      padding: 10px 0;
+    }
+    .glossary-item:last-child { border-bottom: none; }
+    .glossary-item h4 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      color: #165e63;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .journal-col { width: 265px; }
+      .brand-badge { font-size: 15px; }
+    }
+
+    @media (max-width: 759px) {
+      .brand-badge { display: none; }
+      .lab-body { padding: 8px; gap: 0; }
+      .journal-col { width: 100%; }
+      .lab-body[data-mobile-view="workstation"] .journal-col { display: none; }
+      .lab-body[data-mobile-view="journal"] .workstation-col { display: none; }
+      .mobile-tabs { display: flex; }
+      .tool-tab { font-size: 11px; padding: 4px; }
+      .classify-grid { grid-template-columns: 1fr; }
+      .museum-plaque { flex-direction: column; text-align: center; }
+    }
+
+    @media (max-height: 520px) {
+      .lab-header { padding: 4px 10px; }
+      .spec-pill, .icon-btn { min-height: 30px; padding: 2px 8px; font-size: 11px; }
+      .score-chip { padding: 4px 8px; font-size: 11px; }
+      .lab-body { padding: 6px 10px; gap: 8px; }
+      .workstation-col { gap: 5px; }
+      .tool-tab { min-height: 32px; padding: 4px 6px; font-size: 11px; }
+      .tutorial-banner { padding: 4px 8px; }
+      .tut-text { font-size: 12px; }
+      .control-strip { padding: 4px 8px; flex-wrap: nowrap; overflow-x: auto; }
+      .control-strip .btn-secondary, .control-strip .btn-primary { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+      .control-strip .readout-badge { display: none; }
+      .journal-col { width: 245px; }
+      .journal-header { padding: 6px 8px; }
+      .journal-thumb { width: 38px; height: 38px; }
+      .journal-thumb img { width: 32px; height: 32px; }
+      .journal-meta h2 { font-size: 14px; }
+      .journal-footer { padding: 6px 8px; }
+      .journal-footer .btn-primary { min-height: 34px; font-size: 13px !important; padding: 4px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay">
+      <div class="title-plaque">
+        <div class="station-eyebrow">McMurdo Antarctic Cosmochemistry Station</div>
+        <h1>Meteorite Forensics Lab</h1>
+        <p class="title-subtitle">
+          Examine mystery space rocks recovered from the Antarctic blue-ice fields. Use real lab instruments to trace each meteorite back to the Asteroid Belt, the Moon, or Mars.
+        </p>
+        <div class="title-specimens-strip">
+          <div class="title-spec-chip">
+            <img src="assets/sprites/spec_chondrite.png" alt="Chondrite">
+            <span>ALH-01</span>
+          </div>
+          <div class="title-spec-chip">
+            <img src="assets/sprites/spec_iron.png" alt="Iron Core">
+            <span>GIB-04</span>
+          </div>
+          <div class="title-spec-chip">
+            <img src="assets/sprites/spec_martian.png" alt="Martian SNC">
+            <span>EET-79</span>
+          </div>
+          <div class="title-spec-chip">
+            <img src="assets/sprites/spec_lunar.png" alt="Lunar Breccia">
+            <span>YMT-82</span>
+          </div>
+        </div>
+        <button id="btn-start" class="btn-primary">Begin Investigation</button>
+      </div>
+    </div>
+
+    <!-- Main Lab Workstation Shell -->
+    <div id="lab-shell" class="hidden">
+      <header class="lab-header">
+        <div class="header-brand">
+          <span class="brand-badge">Meteorite Forensics</span>
+          <div id="specimen-pills" class="specimen-pills"></div>
+        </div>
+        <div class="header-actions">
+          <div id="score-chip" class="score-chip">0/4 Curated</div>
+          <button id="btn-glossary" class="icon-btn" title="Science Glossary">Glossary</button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Audio">SFX: ON</button>
+        </div>
+      </header>
+
+      <main id="lab-body" class="lab-body" data-mobile-view="workstation">
+        <section class="workstation-col">
+          <nav id="instrument-dock" class="instrument-dock">
+            <button class="tool-tab active" data-tool="microscope"><span class="tab-dot"></span><span>1. Microscope</span></button>
+            <button class="tool-tab" data-tool="magnetism"><span class="tab-dot"></span><span>2. Magnetism</span></button>
+            <button class="tool-tab" data-tool="density"><span class="tab-dot"></span><span>3. Density</span></button>
+            <button class="tool-tab" data-tool="spectrometer"><span class="tab-dot"></span><span>4. Gas Spec</span></button>
+          </nav>
+
+          <div id="tutorial-banner" class="tutorial-banner hidden">
+            <div class="tut-text"><span id="tut-step-tag" class="tut-step-tag">Guide</span><span id="tut-msg"></span></div>
+            <button id="btn-skip-tut" class="tut-skip">Skip Guide</button>
+          </div>
+
+          <div class="stage-frame">
+            <canvas id="stage-canvas"></canvas>
+          </div>
+
+          <div id="control-strip" class="control-strip"></div>
+        </section>
+
+        <aside class="journal-col">
+          <div class="journal-header">
+            <div class="journal-thumb"><img id="journal-thumb-img" src="" alt="Active Specimen"></div>
+            <div class="journal-meta">
+              <h2 id="journal-spec-code">ALH-01</h2>
+              <p id="journal-spec-loc">Allan Hills Blue Ice Field</p>
+            </div>
+          </div>
+          <div id="journal-scroll" class="journal-scroll"></div>
+          <div class="journal-footer">
+            <button id="btn-classify" class="btn-primary" style="width:100%; font-size:16px;">Classify &amp; Publish Report</button>
+          </div>
+        </aside>
+      </main>
+
+      <div class="mobile-tabs">
+        <button id="mob-tab-workstation" class="mobile-tab-btn active">Lab Instruments</button>
+        <button id="mob-tab-journal" class="mobile-tab-btn">Journal (0/4)</button>
+      </div>
+    </div>
+
+    <!-- Concept Explanation / Glossary Pop-Up -->
+    <div id="concept-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-eyebrow" id="concept-eyebrow">Field Note • New Concept</div>
+        <h3 id="concept-title">Chondrule</h3>
+        <p id="concept-body"></p>
+        <div class="realworld-box" id="concept-realworld"></div>
+        <div class="modal-actions">
+          <button id="btn-concept-ok" class="btn-primary">Got It</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Classification Modal -->
+    <div id="classify-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-eyebrow">Official Cosmochemistry Classification</div>
+        <h3 id="classify-heading">Classify Specimen ALH-01</h3>
+        <p style="font-size:14px; margin-bottom:8px;">Based on your logged lab evidence, identify the <strong>Meteorite Type</strong> and its <strong>Parent World</strong>:</p>
+        <div style="font-family:var(--font-mono); font-size:12px; font-weight:700; color:var(--ink-muted);">1. METEORITE TYPE</div>
+        <div id="type-choices" class="classify-grid"></div>
+        <div style="font-family:var(--font-mono); font-size:12px; font-weight:700; color:var(--ink-muted);">2. PARENT WORLD</div>
+        <div id="world-choices" class="classify-grid"></div>
+        <div id="classify-feedback" class="feedback-box hidden"></div>
+        <div class="modal-actions">
+          <button id="btn-classify-cancel" class="btn-secondary" style="color:#231e18; background:#e8dcc5;">Back to Lab</button>
+          <button id="btn-classify-submit" class="btn-primary">Publish Research Report</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Research Report & Museum Display Modal -->
+    <div id="report-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-eyebrow">Published Research Report • Museum Prep Complete</div>
+        <h3 id="report-title">Specimen Curated!</h3>
+        <div class="museum-plaque">
+          <img id="report-img" src="" alt="Curated Meteorite">
+          <div>
+            <div class="plaque-stamp">MUSEUM EXHIBIT READY</div>
+            <div id="report-label" style="font-size:19px; font-weight:700; color:var(--brass-light);"></div>
+            <div id="report-origin" style="font-family:var(--font-mono); font-size:12px; color:var(--teal); margin:4px 0 8px;"></div>
+            <div id="report-age" style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);"></div>
+          </div>
+        </div>
+        <p id="report-story"></p>
+        <div class="realworld-box" id="report-takeaway"></div>
+        <div class="modal-actions">
+          <button id="btn-report-close" class="btn-secondary" style="color:#231e18; background:#e8dcc5;">Inspect Again</button>
+          <button id="btn-report-next" class="btn-primary">Next Mystery Specimen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-eyebrow">Antarctic Lab Reference</div>
+        <h3>Cosmochemistry Glossary</h3>
+        <div id="glossary-list"></div>
+        <div class="modal-actions">
+          <button id="btn-glossary-close" class="btn-primary">Close Glossary</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

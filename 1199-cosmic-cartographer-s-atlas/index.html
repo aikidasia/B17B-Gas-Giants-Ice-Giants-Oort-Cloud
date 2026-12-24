@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cosmic Cartographer's Atlas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="orrery-canvas" aria-label="Interactive Solar System Orrery"></canvas>
+
+  <!-- Diegetic Museum-Poster UI Overlay -->
+  <div id="ui-root">
+    <!-- Title Overlay (over live animated Orrery) -->
+    <section id="title-screen" class="overlay-screen" aria-label="Title Screen">
+      <div class="poster-frame title-card">
+        <div class="filigree-corner tl"></div>
+        <div class="filigree-corner tr"></div>
+        <div class="filigree-corner bl"></div>
+        <div class="filigree-corner br"></div>
+        <p class="eyebrow">ROYAL PLANETARIUM COMPARATIVE EDITION • 18 WORLDS</p>
+        <h1 class="atlas-title">Cosmic Cartographer’s Atlas</h1>
+        <p class="atlas-subtitle">
+          Unite all <strong>8 Planets</strong> and <strong>10 Flagship Moons</strong> by their physical fingerprints—from sun-scorched iron cores to tidal-heated ocean worlds and Kuiper fossils—into one living Solar System Orrery.
+        </p>
+        <div class="title-badges">
+          <span class="badge-pill">4-World Rocky Warmup</span>
+          <span class="badge-pill">Real NASA Density Data</span>
+          <span class="badge-pill">Interactive 2D Orrery</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-new" class="btn-primary" type="button">Begin Expedition</button>
+          <button id="btn-continue" class="btn-secondary hidden" type="button">Continue Atlas</button>
+        </div>
+        <p id="title-hint" class="micro-caption">Tap or click a world and match it to its physical fingerprint card.</p>
+      </div>
+    </section>
+
+    <!-- Persistent Top HUD Bar (shown during playing & gameover) -->
+    <header id="top-hud" class="hud-bar hidden" aria-label="Atlas Controls">
+      <div class="hud-left">
+        <div class="hud-brand">
+          <span class="hud-compass" aria-hidden="true">✦</span>
+          <span class="hud-chapter" id="hud-chapter-label">Chapter I: Warmup</span>
+        </div>
+        <div class="hud-progress-pill" title="Cataloged Worlds">
+          <span class="mono-num" id="hud-progress-count">0 / 18</span>
+          <span class="hud-sub-label">Cataloged</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="mode-switch" role="tablist" aria-label="View Mode">
+          <button id="btn-mode-atlas" class="mode-tab active" type="button" role="tab" aria-selected="true">Atlas Match</button>
+          <button id="btn-mode-orrery" class="mode-tab" type="button" role="tab" aria-selected="false">Orrery Map</button>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-stat-pill" title="Cartographer Score">
+          <span class="hud-sub-label">Score</span>
+          <span class="mono-num" id="hud-score">0</span>
+        </div>
+        <button id="btn-glossary" class="hud-icon-btn" type="button" title="Cosmic Glossary">Glossary</button>
+        <button id="btn-guide" class="hud-icon-btn" type="button" title="Field Guide &amp; Tutorial">Guide</button>
+        <button id="btn-mute" class="hud-icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">♪ On</button>
+      </div>
+    </header>
+
+    <!-- ATLAS MATCHING WORKSPACE -->
+    <main id="atlas-workspace" class="atlas-workspace hidden" aria-label="Atlas Matching Table">
+      <div class="chapter-strip">
+        <div class="chapter-strip-left">
+          <span id="chapter-badge" class="zone-chip">Warmup • 4 Worlds</span>
+          <span id="chapter-instruction" class="strip-prompt">Select a world, then tap its matching physical fingerprint card.</span>
+        </div>
+        <div class="chapter-strip-right">
+          <button id="btn-chapter-concept" class="btn-chip" type="button">Concept Briefing</button>
+          <div id="chapter-dots" class="chapter-dots" aria-label="Chapter progress"></div>
+        </div>
+      </div>
+
+      <!-- Gentle Hint / Match Feedback Banner -->
+      <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="polite">
+        <span id="feedback-icon" class="feedback-icon">✦</span>
+        <div id="feedback-text" class="feedback-text"></div>
+        <button id="btn-feedback-inspect" class="btn-chip hidden" type="button">Inspect Poster</button>
+      </div>
+
+      <!-- Two-Column Matching Board -->
+      <div class="matching-grid">
+        <section class="tray-panel worlds-tray" aria-label="Unmatched Worlds">
+          <div class="tray-header">
+            <h2>Worlds to Catalog</h2>
+            <span class="tray-meta" id="worlds-remaining-label">4 remaining</span>
+          </div>
+          <div id="worlds-list" class="worlds-list"></div>
+        </section>
+
+        <section class="tray-panel cards-tray" aria-label="Physical Fingerprint Cards">
+          <div class="tray-header">
+            <h2>Physical Fingerprints</h2>
+            <span class="tray-meta">Water = 1.00 g/cm³</span>
+          </div>
+          <div id="cards-list" class="cards-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ORRERY EXPLORATION HUD (shown when viewMode === 'orrery') -->
+    <section id="orrery-hud" class="orrery-hud hidden" aria-label="Orrery Controls">
+      <div class="orrery-legend">
+        <span class="legend-item"><i class="dot dot-wind"></i>Solar Wind</span>
+        <span class="legend-item"><i class="dot dot-frost"></i>Frost Line</span>
+        <span class="legend-item"><i class="dot dot-jovian"></i>Jovian Shepherding</span>
+        <span class="legend-item"><i class="dot dot-kuiper"></i>Kuiper Belt</span>
+      </div>
+
+      <div class="orrery-bottom-bar">
+        <div class="orrery-controls-group">
+          <button id="btn-orrery-play" class="btn-chip" type="button">Pause Orbits</button>
+          <button id="btn-orrery-speed" class="btn-chip" type="button">Speed: 1×</button>
+          <button id="btn-orrery-zoom" class="btn-chip" type="button">View: Full</button>
+        </div>
+        <div id="orrery-solved-dock" class="orrery-solved-dock" aria-label="Cataloged Worlds Quick Inspect"></div>
+      </div>
+    </section>
+
+    <!-- MODAL LAYER (Tutorial, Concept Briefing, World Museum Poster, Glossary, Victory) -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-card" class="poster-frame modal-card">
+        <div class="filigree-corner tl"></div>
+        <div class="filigree-corner tr"></div>
+        <div class="filigree-corner bl"></div>
+        <div class="filigree-corner br"></div>
+        <div id="modal-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
